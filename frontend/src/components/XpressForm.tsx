@@ -142,7 +142,7 @@ export function XpressForm() {
     if (app) {
       setDraftApplication(app);
       const url = `${window.location.origin}/apply?resumeId=${app.id}`;
-      await navigator.clipboard.writeText(url).catch(() => {});
+      await navigator.clipboard.writeText(url).catch(() => { });
       setCopied("draft");
       setBannerMsg(`Draft saved. Customer resume link copied: ${url}`);
       setTimeout(() => setCopied(""), 2000);
@@ -151,13 +151,13 @@ export function XpressForm() {
 
   async function handleRequestCallback() {
     const mobile = getValues("mobile");
-    if (!/^[6-9]\d{9}$/.test(mobile || "")) { setBannerMsg("Enter a valid mobile number before requesting callback."); return; }
+    if (!/^[6-9]\d{9}$/.test(mobile || "")) { setBannerMsg("Enter a valid mobile number before you request callback."); return; }
     await requestCallback({ variables: { applicationId: draftApplication?.id ?? resumeInfo?.id ?? null, mobile, rmCode: rmCode || null } });
     setBannerMsg("Callback request submitted. An RM will contact you shortly.");
   }
 
   function copyText(text: string, key: string) {
-    navigator.clipboard.writeText(text).then(() => { setCopied(key); setTimeout(() => setCopied(""), 2000); }).catch(() => {});
+    navigator.clipboard.writeText(text).then(() => { setCopied(key); setTimeout(() => setCopied(""), 2000); }).catch(() => { });
   }
 
   if (submittedApplication) {
