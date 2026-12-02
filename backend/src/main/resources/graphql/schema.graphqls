@@ -3,9 +3,16 @@ enum EmploymentType {
     SELF_EMPLOYED
 }
 
+enum JourneyMode {
+    UNASSISTED
+    ASSISTED
+}
+
 enum LoanStatus {
+    DRAFT_ASSISTED
     PRE_APPROVED
     UNDER_REVIEW
+    ASSISTED_REVIEW
 }
 
 type LoanApplication {
@@ -21,10 +28,15 @@ type LoanApplication {
     tenureMonths: Int!
     emi: Float!
     status: LoanStatus!
+    journeyMode: JourneyMode!
+    rmCode: String
+    assistedNotes: String
+    callbackRequested: Boolean!
     createdAt: String!
 }
 
 input LoanApplicationInput {
+    id: ID
     fullName: String!
     panNumber: String!
     mobile: String!
@@ -34,6 +46,10 @@ input LoanApplicationInput {
     monthlyIncome: Float!
     loanAmount: Float!
     tenureMonths: Int!
+    journeyMode: JourneyMode!
+    rmCode: String
+    assistedNotes: String
+    callbackRequested: Boolean
 }
 
 type Query {
@@ -43,4 +59,6 @@ type Query {
 
 type Mutation {
     submitLoanApplication(input: LoanApplicationInput!): LoanApplication!
+    saveAssistedDraft(input: LoanApplicationInput!): LoanApplication!
+    requestCallback(applicationId: ID, mobile: String!, rmCode: String): Boolean!
 }

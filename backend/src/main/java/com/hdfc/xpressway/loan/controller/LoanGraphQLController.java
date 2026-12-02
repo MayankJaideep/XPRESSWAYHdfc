@@ -35,4 +35,14 @@ public class LoanGraphQLController {
     public LoanApplication submitLoanApplication(@Argument @Valid LoanApplicationInput input) {
         return loanService.submitApplication(input);
     }
+
+    @MutationMapping
+    public LoanApplication saveAssistedDraft(@Argument @Valid LoanApplicationInput input) {
+        return loanService.saveAssistedDraft(input);
+    }
+
+    @MutationMapping
+    public Boolean requestCallback(@Argument String applicationId, @Argument String mobile, @Argument String rmCode) {
+        return loanService.requestCallback(applicationId, mobile, rmCode);
+    }
 }
