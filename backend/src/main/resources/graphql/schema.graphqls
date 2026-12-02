@@ -1,0 +1,46 @@
+enum EmploymentType {
+    SALARIED
+    SELF_EMPLOYED
+}
+
+enum LoanStatus {
+    PRE_APPROVED
+    UNDER_REVIEW
+}
+
+type LoanApplication {
+    id: ID!
+    fullName: String!
+    panNumber: String!
+    mobile: String!
+    email: String!
+    employmentType: EmploymentType!
+    companyName: String!
+    monthlyIncome: Float!
+    loanAmount: Float!
+    tenureMonths: Int!
+    emi: Float!
+    status: LoanStatus!
+    createdAt: String!
+}
+
+input LoanApplicationInput {
+    fullName: String!
+    panNumber: String!
+    mobile: String!
+    email: String!
+    employmentType: EmploymentType!
+    companyName: String!
+    monthlyIncome: Float!
+    loanAmount: Float!
+    tenureMonths: Int!
+}
+
+type Query {
+    getApplication(id: ID!): LoanApplication
+    allApplications: [LoanApplication!]!
+}
+
+type Mutation {
+    submitLoanApplication(input: LoanApplicationInput!): LoanApplication!
+}
