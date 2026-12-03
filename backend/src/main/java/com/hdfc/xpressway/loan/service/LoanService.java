@@ -17,8 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class LoanService {
 
     public static final double ANNUAL_INTEREST_RATE = 10.5;
-    private static final double MIN_PRE_APPROVED_INCOME = 25000.0;
-    private static final double INCOME_MULTIPLIER_CAP = 20.0;
 
     private final LoanApplicationRepository repository;
 
@@ -28,28 +26,57 @@ public class LoanService {
 
     @Transactional
     public LoanApplication submitApplication(LoanApplicationInput input) {
+        return submitApplication(input, null);
+    }
+
+    @Transactional
+    public LoanApplication submitApplication(LoanApplicationInput input, String customerEmail) {
         LoanApplication application = resolveApplicationForSubmit(input);
         JourneyMode mode = input.journeyMode() == null ? JourneyMode.UNASSISTED : input.journeyMode();
         String rmCode = normalizeRmCode(input.rmCode());
         validateAssistedMode(mode, rmCode);
 
         applyInput(application, input, mode, rmCode);
-        application.setEmi(calculateMonthlyEmi(input.loanAmount(), input.tenureMonths()));
-
-        boolean preApproved = isPreApproved(input.monthlyIncome(), input.loanAmount());
-        if (preApproved) {
-            application.setStatus(LoanStatus.PRE_APPROVED);
-        } else if (mode == JourneyMode.ASSISTED) {
-            application.setStatus(LoanStatus.ASSISTED_REVIEW);
-        } else {
-            application.setStatus(LoanStatus.UNDER_REVIEW);
+        String normalizedCustomerEmail = normalizeCustomerEmail(customerEmail);
+        if (normalizedCustomerEmail != null) {
+            application.setCustomerEmail(normalizedCustomerEmail);
         }
+        application.setEmi(calculateMonthlyEmi(input.loanAmount(), input.tenureMonths()));
+        application.setStatus(LoanStatus.UNDER_REVIEW);
 
         return repository.save(application);
     }
 
     @Transactional
+    public LoanApplication updateLoanStatus(String id, LoanStatus status, String remarks) {
+        if (id == null || id.isBlank()) {
+            throw new IllegalArgumentException("Application id is required");
+        }
+        if (status == null) {
+            throw new IllegalArgumentException("Status is required");
+        }
+        if (status != LoanStatus.APPROVED && status != LoanStatus.REJECTED) {
+            throw new IllegalArgumentException("Admin can only approve or reject loan applications");
+        }
+
+        LoanApplication application = repository.findById(id.trim())
+                .orElseThrow(() -> new IllegalArgumentException("Loan application not found: " + id));
+        if (application.getStatus() == LoanStatus.DRAFT_ASSISTED) {
+            throw new IllegalArgumentException("Draft applications cannot be reviewed until submitted");
+        }
+
+        application.setStatus(status);
+        application.setAdminRemarks(normalizeNotes(remarks));
+        return repository.save(application);
+    }
+
+    @Transactional
     public LoanApplication saveAssistedDraft(LoanApplicationInput input) {
+        return saveAssistedDraft(input, null);
+    }
+
+    @Transactional
+    public LoanApplication saveAssistedDraft(LoanApplicationInput input, String customerEmail) {
         JourneyMode mode = input.journeyMode() == null ? JourneyMode.ASSISTED : input.journeyMode();
         String rmCode = normalizeRmCode(input.rmCode());
         if (mode != JourneyMode.ASSISTED) {
@@ -59,6 +86,10 @@ public class LoanService {
 
         LoanApplication application = resolveApplicationForDraft(input);
         applyInput(application, input, mode, rmCode);
+        String normalizedCustomerEmail = normalizeCustomerEmail(customerEmail);
+        if (normalizedCustomerEmail != null) {
+            application.setCustomerEmail(normalizedCustomerEmail);
+        }
         application.setEmi(calculateMonthlyEmi(input.loanAmount(), input.tenureMonths()));
         application.setStatus(LoanStatus.DRAFT_ASSISTED);
         return repository.save(application);
@@ -94,6 +125,15 @@ public class LoanService {
         return repository.findAllByOrderByCreatedAtDesc();
     }
 
+    @Transactional(readOnly = true)
+    public List<LoanApplication> getApplicationsByCustomer(String customerEmail) {
+        String email = normalizeCustomerEmail(customerEmail);
+        if (email == null) {
+            return List.of();
+        }
+        return repository.findByCustomerEmailIgnoreCaseOrderByCreatedAtDesc(email);
+    }
+
     public double calculateMonthlyEmi(double principal, int tenureMonths) {
         double monthlyRate = ANNUAL_INTEREST_RATE / 12.0 / 100.0;
         double factor = Math.pow(1.0 + monthlyRate, tenureMonths);
@@ -101,16 +141,8 @@ public class LoanService {
         return BigDecimal.valueOf(rawEmi).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 
-    public LoanStatus determineStatus(double monthlyIncome, double loanAmount) {
-        return isPreApproved(monthlyIncome, loanAmount) ? LoanStatus.PRE_APPROVED : LoanStatus.UNDER_REVIEW;
-    }
-
     public String normalizePan(String panNumber) {
         return panNumber.trim().toUpperCase(Locale.ROOT);
-    }
-
-    private boolean isPreApproved(double monthlyIncome, double loanAmount) {
-        return monthlyIncome >= MIN_PRE_APPROVED_INCOME && loanAmount <= monthlyIncome * INCOME_MULTIPLIER_CAP;
     }
 
     private void applyInput(LoanApplication application, LoanApplicationInput input, JourneyMode mode, String rmCode) {
@@ -163,6 +195,12 @@ public class LoanService {
     private String normalizeNotes(String notes) {
         if (notes == null) return null;
         String trimmed = notes.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String normalizeCustomerEmail(String customerEmail) {
+        if (customerEmail == null) return null;
+        String trimmed = customerEmail.trim().toLowerCase(Locale.ROOT);
         return trimmed.isEmpty() ? null : trimmed;
     }
 }

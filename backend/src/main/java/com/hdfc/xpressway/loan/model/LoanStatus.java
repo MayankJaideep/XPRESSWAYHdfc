@@ -4,5 +4,7 @@ public enum LoanStatus {
     DRAFT_ASSISTED,
     PRE_APPROVED,
     UNDER_REVIEW,
-    ASSISTED_REVIEW
+    ASSISTED_REVIEW,
+    APPROVED,
+    REJECTED
 }

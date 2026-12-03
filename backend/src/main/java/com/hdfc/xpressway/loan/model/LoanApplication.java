@@ -31,6 +31,9 @@ public class LoanApplication {
     @Column(nullable = false)
     private String email;
 
+    @Column(length = 200)
+    private String customerEmail;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private EmploymentType employmentType;
@@ -53,6 +56,9 @@ public class LoanApplication {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private LoanStatus status;
+
+    @Column(length = 500)
+    private String adminRemarks;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -93,6 +99,8 @@ public class LoanApplication {
     public void setMobile(String mobile) { this.mobile = mobile; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+    public String getCustomerEmail() { return customerEmail; }
+    public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
     public EmploymentType getEmploymentType() { return employmentType; }
     public void setEmploymentType(EmploymentType employmentType) { this.employmentType = employmentType; }
     public String getCompanyName() { return companyName; }
@@ -107,6 +115,8 @@ public class LoanApplication {
     public void setEmi(Double emi) { this.emi = emi; }
     public LoanStatus getStatus() { return status; }
     public void setStatus(LoanStatus status) { this.status = status; }
+    public String getAdminRemarks() { return adminRemarks; }
+    public void setAdminRemarks(String adminRemarks) { this.adminRemarks = adminRemarks; }
     public JourneyMode getJourneyMode() { return journeyMode; }
     public void setJourneyMode(JourneyMode journeyMode) { this.journeyMode = journeyMode; }
     public String getRmCode() { return rmCode; }

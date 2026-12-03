@@ -6,4 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface LoanApplicationRepository extends JpaRepository<LoanApplication, String> {
     List<LoanApplication> findAllByOrderByCreatedAtDesc();
+
+    List<LoanApplication> findByCustomerEmailIgnoreCaseOrderByCreatedAtDesc(String customerEmail);
 }

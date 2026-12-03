@@ -6,6 +6,7 @@
 
 # Backend (Maven)
 backend/target/
+backend/data/
 *.log
 
 # Frontend (Next.js)
@@ -14,3 +15,5 @@ frontend/.next/
 frontend/out/
 frontend/build/
 frontend/next-env.d.ts
+frontend/tsconfig.tsbuildinfo
+*.tsbuildinfo

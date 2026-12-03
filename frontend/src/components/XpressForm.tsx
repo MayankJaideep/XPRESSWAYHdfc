@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLazyQuery, useMutation } from "@apollo/client";
 import {
-  ArrowLeft, ArrowRight, BadgeCheck, Briefcase, Building2, Calculator, Check, CheckCircle2, Clock, Copy,
+  ArrowLeft, ArrowRight, Briefcase, Building2, Calculator, Check, CheckCircle2, Clock, Copy,
   CreditCard, Headset, IndianRupee, Link2, Loader2, Mail, Pencil, Phone, Save, ShieldCheck, Sparkles, User,
 } from "lucide-react";
 import { loanSchema, type LoanFormData } from "@/schemas/loanSchema";
@@ -20,7 +20,7 @@ const STEPS = [
   { id: 1, title: "KYC & Identity", subtitle: "PAN & Contact", icon: User },
   { id: 2, title: "Employment", subtitle: "Work & Income", icon: Briefcase },
   { id: 3, title: "Loan & EMI", subtitle: "Customize Offer", icon: Calculator },
-  { id: 4, title: "Review & Submit", subtitle: "Instant Decision", icon: ShieldCheck },
+  { id: 4, title: "Review & Submit", subtitle: "Bank Review", icon: ShieldCheck },
 ] as const;
 const STEP_FIELDS: Record<number, (keyof LoanFormData)[]> = { 1: ["fullName", "panNumber", "mobile", "email"], 2: ["employmentType", "companyName", "monthlyIncome"], 3: ["loanAmount", "tenureMonths"] };
 const AMOUNT_PRESETS = [100000, 300000, 500000, 1000000, 2000000];
@@ -61,8 +61,7 @@ export function XpressForm() {
   const totalPayable = Math.round(liveEmi * tenureMonths);
   const totalInterest = Math.max(0, totalPayable - loanAmount);
   const principalPct = totalPayable > 0 ? Math.round((loanAmount / totalPayable) * 100) : 100;
-  const isPreApprovedLikely = monthlyIncome >= 25000 && loanAmount <= monthlyIncome * 20;
-  const maxPreApprovedLimit = monthlyIncome * 20;
+  const maxEligibleLimit = monthlyIncome * 20;
   const amountPct = Math.min(100, Math.max(0, ((loanAmount - 50000) / (4000000 - 50000)) * 100));
   const tenurePct = Math.min(100, Math.max(0, ((tenureMonths - 12) / (60 - 12)) * 100));
 
@@ -162,24 +161,23 @@ export function XpressForm() {
 
   if (submittedApplication) {
     const app = submittedApplication;
-    const approved = app.status === "PRE_APPROVED";
     const assistedReview = app.status === "ASSISTED_REVIEW";
     return (
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-          <div className={`px-6 py-8 text-white sm:px-8 ${approved ? "bg-gradient-to-r from-[#004C8F] via-[#005BA8] to-[#0070C0]" : "bg-gradient-to-r from-[#004C8F] to-[#1E3A5F]"}`}>
+          <div className="bg-gradient-to-r from-[#004C8F] to-[#1E3A5F] px-6 py-8 text-white sm:px-8">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-4">
-                <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${approved ? "bg-emerald-400/20" : "bg-amber-400/20"}`}>
-                  {approved ? <BadgeCheck className="h-7 w-7 text-emerald-300" /> : <Clock className="h-7 w-7 text-amber-300" />}
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400/20">
+                  <Clock className="h-7 w-7 text-amber-300" />
                 </div>
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-widest text-blue-200">HDFC XpressWay Application Receipt</p>
-                  <h2 className="mt-1 text-2xl font-bold">{approved ? `Congratulations, ${app.fullName}!` : `Application Received, ${app.fullName}`}</h2>
-                  <p className="mt-1 text-sm text-blue-100">{approved ? "Your personal loan is instantly pre-approved." : assistedReview ? "Your assisted application is queued for RM-led credit review." : "Your application is queued for credit review."}</p>
+                  <h2 className="mt-1 text-2xl font-bold">Application Submitted — Under Bank Review</h2>
+                  <p className="mt-1 text-sm text-blue-100">Thank you, {app.fullName}. {assistedReview ? "Your assisted application is queued for RM-led credit review." : "Our credit team will verify your details and update the status."}</p>
                 </div>
               </div>
-              <span className={`inline-flex rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider ${approved ? "bg-emerald-400 text-slate-950" : "bg-amber-300 text-slate-950"}`}>{app.status}</span>
+              <span className="inline-flex rounded-full bg-amber-300 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-950">{app.status}</span>
             </div>
           </div>
           <div className="p-6 sm:p-8">
@@ -194,12 +192,12 @@ export function XpressForm() {
             </div>
             {app.journeyMode === "UNASSISTED" && app.status === "UNDER_REVIEW" && (
               <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                Need help getting this approved? <button onClick={() => { setSubmittedApplication(null); setValue("journeyMode", "ASSISTED", { shouldValidate: true }); setCurrentStep(1); }} className="font-semibold underline">Switch to Assisted Mode</button> to continue with an RM.
+                Need RM support for this application? <button onClick={() => { setSubmittedApplication(null); setValue("journeyMode", "ASSISTED", { shouldValidate: true }); setCurrentStep(1); }} className="font-semibold underline">Switch to Assisted Mode</button> to continue with an RM.
               </div>
             )}
             <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
               <button onClick={() => { reset(); setSubmittedApplication(null); setDraftApplication(null); setResumeInfo(null); setCurrentStep(1); setBannerMsg(null); }} className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Start New Application</button>
-              <Link href="/admin" className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#004C8F] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#003A6E]">View in Admin Dashboard <ArrowRight className="h-4 w-4" /></Link>
+              <Link href="/#digital-services" className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#004C8F] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#003A6E]">Explore Insta Services <ArrowRight className="h-4 w-4" /></Link>
             </div>
           </div>
         </div>
@@ -291,7 +289,7 @@ export function XpressForm() {
                 <div><label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">{employmentType === "SELF_EMPLOYED" ? "Business / Firm Name *" : "Employer / Company Name *"}</label><div className="relative mt-1.5"><Building2 className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input {...register("companyName")} className={`w-full rounded-lg border py-2.5 pl-10 pr-4 text-sm outline-none ${errors.companyName ? "border-red-500" : "border-slate-300 focus:border-[#004C8F]"}`} /></div>{errors.companyName && <p className="mt-1 text-xs text-red-600">{errors.companyName.message}</p>}</div>
                 <div><label className="block text-xs font-semibold uppercase tracking-wide text-slate-600">Monthly Net Income (₹) *</label><div className="relative mt-1.5"><IndianRupee className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input type="number" min={15000} step={1000} {...register("monthlyIncome")} className={`w-full rounded-lg border py-2.5 pl-10 pr-4 text-sm font-semibold outline-none ${errors.monthlyIncome ? "border-red-500" : "border-slate-300 focus:border-[#004C8F]"}`} /></div>{errors.monthlyIncome && <p className="mt-1 text-xs text-red-600">{errors.monthlyIncome.message}</p>}</div>
               </div>
-              <div className={`rounded-xl border p-4 text-xs ${monthlyIncome >= 25000 ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}><div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4" />{monthlyIncome >= 25000 ? `Pre-Approval Eligible up to ${formatINR(Math.min(4000000, maxPreApprovedLimit))}` : "Income below ₹25,000 requires manual credit review."}</div></div>
+              <div className={`rounded-xl border p-4 text-xs ${monthlyIncome >= 25000 ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-amber-200 bg-amber-50 text-amber-900"}`}><div className="flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4" />{monthlyIncome >= 25000 ? `Indicative eligibility up to ${formatINR(Math.min(4000000, maxEligibleLimit))} — subject to bank review.` : "Income below ₹25,000 may require additional credit review."}</div></div>
             </div>
           )}
 
@@ -319,7 +317,7 @@ export function XpressForm() {
                   <p className="mt-1 text-xs text-blue-200">for {tenureMonths} months</p>
                   <div className="mt-6"><div className="flex justify-between text-[11px] text-blue-100"><span>Principal ({principalPct}%)</span><span>Interest ({100 - principalPct}%)</span></div><div className="mt-1.5 flex h-2.5 overflow-hidden rounded-full bg-white/20"><div className="bg-emerald-400" style={{ width: `${principalPct}%` }} /><div className="bg-[#ED232A]" style={{ width: `${100 - principalPct}%` }} /></div></div>
                   <div className="mt-5 space-y-2 border-t border-white/15 pt-4 text-xs"><div className="flex justify-between"><span className="text-blue-200">Principal</span><span>{formatINR(loanAmount)}</span></div><div className="flex justify-between"><span className="text-blue-200">Total Interest</span><span>{formatINR(totalInterest)}</span></div><div className="flex justify-between border-t border-white/15 pt-2 font-bold"><span>Total Repayment</span><span>{formatINR(totalPayable)}</span></div></div>
-                  <div className={`mt-5 rounded-xl px-3.5 py-2.5 text-xs font-semibold ${isPreApprovedLikely ? "bg-emerald-400/20 text-emerald-200" : "bg-amber-400/20 text-amber-200"}`}>{isPreApprovedLikely ? "Likely Outcome: Instant Pre-Approval" : journeyMode === "ASSISTED" ? "Likely Outcome: Assisted Credit Review" : "Likely Outcome: Under Credit Review"}</div>
+                  <div className="mt-5 rounded-xl bg-amber-400/20 px-3.5 py-2.5 text-xs font-semibold text-amber-200">{journeyMode === "ASSISTED" ? "Next Step: RM-assisted bank review" : "Next Step: Bank review after submission"}</div>
                 </div>
               </div>
             </div>

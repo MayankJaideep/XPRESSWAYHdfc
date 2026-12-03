@@ -31,13 +31,6 @@ class LoanApplicationTests {
     }
 
     @Test
-    void determinesStatusBasedOnIncomeAndMultiplierCap() {
-        assertThat(loanService.determineStatus(25000.0, 500000.0)).isEqualTo(LoanStatus.PRE_APPROVED);
-        assertThat(loanService.determineStatus(24999.0, 100000.0)).isEqualTo(LoanStatus.UNDER_REVIEW);
-        assertThat(loanService.determineStatus(30000.0, 600001.0)).isEqualTo(LoanStatus.UNDER_REVIEW);
-    }
-
-    @Test
     void submitsQueriesAndNormalizesPanViaGraphQl() {
         String submitMutation = """
                 mutation Submit($input: LoanApplicationInput!) {
@@ -78,9 +71,13 @@ class LoanApplicationTests {
 
         assertThat(saved.getId()).isNotBlank();
         assertThat(saved.getPanNumber()).isEqualTo("ABCDE1234F");
-        assertThat(saved.getStatus()).isEqualTo(LoanStatus.PRE_APPROVED);
+        assertThat(saved.getStatus()).isEqualTo(LoanStatus.UNDER_REVIEW);
         assertThat(saved.getJourneyMode()).isEqualTo(JourneyMode.UNASSISTED);
         assertThat(saved.getEmi()).isEqualTo(16251.22);
+
+        LoanApplication reviewed = loanService.updateLoanStatus(saved.getId(), LoanStatus.APPROVED, "Income documents verified");
+        assertThat(reviewed.getStatus()).isEqualTo(LoanStatus.APPROVED);
+        assertThat(reviewed.getAdminRemarks()).isEqualTo("Income documents verified");
 
         graphQlTester.document("""
                         query GetApp($id: ID!) {

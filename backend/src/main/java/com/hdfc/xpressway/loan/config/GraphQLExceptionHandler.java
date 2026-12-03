@@ -1,5 +1,7 @@
 package com.hdfc.xpressway.loan.config;
 
+import com.hdfc.xpressway.admin.config.AdminUnauthorizedException;
+import com.hdfc.xpressway.customer.config.CustomerUnauthorizedException;
 import graphql.GraphQLError;
 import graphql.GraphqlErrorBuilder;
 import graphql.schema.DataFetchingEnvironment;
@@ -22,6 +24,24 @@ public class GraphQLExceptionHandler extends DataFetcherExceptionResolverAdapter
             return GraphqlErrorBuilder.newError(env)
                     .errorType(ErrorType.BAD_REQUEST)
                     .message(message)
+                    .build();
+        }
+        if (ex instanceof AdminUnauthorizedException) {
+            return GraphqlErrorBuilder.newError(env)
+                    .errorType(ErrorType.UNAUTHORIZED)
+                    .message(ex.getMessage())
+                    .build();
+        }
+        if (ex instanceof CustomerUnauthorizedException) {
+            return GraphqlErrorBuilder.newError(env)
+                    .errorType(ErrorType.UNAUTHORIZED)
+                    .message(ex.getMessage())
+                    .build();
+        }
+        if (ex instanceof IllegalArgumentException) {
+            return GraphqlErrorBuilder.newError(env)
+                    .errorType(ErrorType.BAD_REQUEST)
+                    .message(ex.getMessage())
                     .build();
         }
         return null;

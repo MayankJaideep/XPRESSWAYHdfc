@@ -13,6 +13,8 @@ enum LoanStatus {
     PRE_APPROVED
     UNDER_REVIEW
     ASSISTED_REVIEW
+    APPROVED
+    REJECTED
 }
 
 type LoanApplication {
@@ -21,6 +23,7 @@ type LoanApplication {
     panNumber: String!
     mobile: String!
     email: String!
+    customerEmail: String
     employmentType: EmploymentType!
     companyName: String!
     monthlyIncome: Float!
@@ -28,6 +31,7 @@ type LoanApplication {
     tenureMonths: Int!
     emi: Float!
     status: LoanStatus!
+    adminRemarks: String
     journeyMode: JourneyMode!
     rmCode: String
     assistedNotes: String
@@ -52,13 +56,89 @@ input LoanApplicationInput {
     callbackRequested: Boolean
 }
 
+enum ServiceType {
+    DEBIT_CARD_PIN
+    DEBIT_CARD_HOTLIST
+    CHEQUE_BOOK
+    ADDRESS_CHANGE
+    UPDATE_PAN
+    AEPS_CONTROL
+}
+
+enum RequestStatus {
+    SUBMITTED
+    APPROVED
+    REJECTED
+}
+
+type ServiceRequest {
+    id: ID!
+    referenceNumber: String!
+    serviceType: ServiceType!
+    customerName: String!
+    mobile: String!
+    customerId: String!
+    customerEmail: String
+    payloadJson: String!
+    status: RequestStatus!
+    adminRemarks: String
+    createdAt: String!
+}
+
+input ServiceRequestInput {
+    serviceType: ServiceType!
+    customerName: String!
+    mobile: String!
+    customerId: String!
+    payloadJson: String!
+}
+
+type AuthPayload {
+    token: String!
+    username: String!
+    expiresInSeconds: Int!
+}
+
+type Customer {
+    id: ID!
+    fullName: String!
+    email: String!
+    mobile: String!
+    createdAt: String!
+}
+
+input CustomerRegistrationInput {
+    fullName: String!
+    email: String!
+    mobile: String!
+    password: String!
+}
+
+type CustomerAuthPayload {
+    token: String!
+    customer: Customer!
+    expiresInSeconds: Int!
+}
+
 type Query {
     getApplication(id: ID!): LoanApplication
     allApplications: [LoanApplication!]!
+    myLoanApplications: [LoanApplication!]!
+    trackServiceRequest(referenceNumber: String!): ServiceRequest
+    allServiceRequests(serviceType: ServiceType, status: RequestStatus): [ServiceRequest!]!
+    myServiceRequests: [ServiceRequest!]!
+    verifyAdminSession: Boolean!
+    currentCustomer: Customer
 }
 
 type Mutation {
     submitLoanApplication(input: LoanApplicationInput!): LoanApplication!
     saveAssistedDraft(input: LoanApplicationInput!): LoanApplication!
+    updateLoanStatus(id: ID!, status: LoanStatus!, remarks: String): LoanApplication!
     requestCallback(applicationId: ID, mobile: String!, rmCode: String): Boolean!
+    submitServiceRequest(input: ServiceRequestInput!): ServiceRequest!
+    updateServiceRequestStatus(id: ID!, status: RequestStatus!, remarks: String): ServiceRequest!
+    adminLogin(email: String!, password: String!): AuthPayload!
+    registerCustomer(input: CustomerRegistrationInput!): CustomerAuthPayload!
+    customerLogin(email: String!, password: String!): CustomerAuthPayload!
 }

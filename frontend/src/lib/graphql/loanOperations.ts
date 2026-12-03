@@ -2,7 +2,13 @@ import { gql } from "@apollo/client";
 
 export type EmploymentType = "SALARIED" | "SELF_EMPLOYED";
 export type JourneyMode = "UNASSISTED" | "ASSISTED";
-export type LoanStatus = "DRAFT_ASSISTED" | "PRE_APPROVED" | "UNDER_REVIEW" | "ASSISTED_REVIEW";
+export type LoanStatus =
+  | "DRAFT_ASSISTED"
+  | "PRE_APPROVED"
+  | "UNDER_REVIEW"
+  | "ASSISTED_REVIEW"
+  | "APPROVED"
+  | "REJECTED";
 
 export interface LoanApplicationRecord {
   id: string;
@@ -17,6 +23,7 @@ export interface LoanApplicationRecord {
   tenureMonths: number;
   emi: number;
   status: LoanStatus;
+  adminRemarks?: string | null;
   journeyMode: JourneyMode;
   rmCode?: string | null;
   assistedNotes?: string | null;
@@ -37,6 +44,7 @@ const APP_FIELDS = `
   tenureMonths
   emi
   status
+  adminRemarks
   journeyMode
   rmCode
   assistedNotes
@@ -63,6 +71,14 @@ export const SAVE_ASSISTED_DRAFT = gql`
 export const REQUEST_CALLBACK = gql`
   mutation RequestCallback($applicationId: ID, $mobile: String!, $rmCode: String) {
     requestCallback(applicationId: $applicationId, mobile: $mobile, rmCode: $rmCode)
+  }
+`;
+
+export const UPDATE_LOAN_STATUS = gql`
+  mutation UpdateLoanStatus($id: ID!, $status: LoanStatus!, $remarks: String) {
+    updateLoanStatus(id: $id, status: $status, remarks: $remarks) {
+      ${APP_FIELDS}
+    }
   }
 `;
 
