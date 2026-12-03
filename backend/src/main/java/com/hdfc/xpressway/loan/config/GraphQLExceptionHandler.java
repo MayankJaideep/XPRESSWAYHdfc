@@ -2,6 +2,8 @@ package com.hdfc.xpressway.loan.config;
 
 import com.hdfc.xpressway.admin.config.AdminUnauthorizedException;
 import com.hdfc.xpressway.customer.config.CustomerUnauthorizedException;
+import com.hdfc.xpressway.journey.exception.InvalidResumeLinkException;
+import com.hdfc.xpressway.journey.exception.LinkExpiredException;
 import graphql.GraphQLError;
 import graphql.GraphqlErrorBuilder;
 import graphql.schema.DataFetchingEnvironment;
@@ -26,19 +28,19 @@ public class GraphQLExceptionHandler extends DataFetcherExceptionResolverAdapter
                     .message(message)
                     .build();
         }
-        if (ex instanceof AdminUnauthorizedException) {
+        if (ex instanceof AdminUnauthorizedException || ex instanceof CustomerUnauthorizedException) {
             return GraphqlErrorBuilder.newError(env)
                     .errorType(ErrorType.UNAUTHORIZED)
                     .message(ex.getMessage())
                     .build();
         }
-        if (ex instanceof CustomerUnauthorizedException) {
+        if (ex instanceof LinkExpiredException) {
             return GraphqlErrorBuilder.newError(env)
-                    .errorType(ErrorType.UNAUTHORIZED)
+                    .errorType(ErrorType.BAD_REQUEST)
                     .message(ex.getMessage())
                     .build();
         }
-        if (ex instanceof IllegalArgumentException) {
+        if (ex instanceof InvalidResumeLinkException || ex instanceof IllegalArgumentException) {
             return GraphqlErrorBuilder.newError(env)
                     .errorType(ErrorType.BAD_REQUEST)
                     .message(ex.getMessage())

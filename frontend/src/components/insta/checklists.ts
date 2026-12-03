@@ -1,0 +1,60 @@
+import type { ChecklistItem } from "./CustomerAuthFlow";
+
+export const CHECKLISTS: Record<string, ChecklistItem[]> = {
+  UPDATE_PAN: [
+    { text: "I am 18 years or older" },
+    { text: "I am a Resident Indian / Non-Resident Indian (NRI)" },
+    { text: "I hold an active Savings / Salary Account and / or Credit Card with HDFC Bank" },
+    { text: "My PAN is not updated in the HDFC Bank records" },
+    { text: "I have all the details mentioned on my PAN card handy" },
+    { text: "I have my Debit Card / Credit Card / NetBanking / Aadhaar details for identity verification" },
+  ],
+  DEBIT_CARD_PIN: [
+    { text: "I am 18 years or older and hold an active HDFC Bank account" },
+    { text: "I have my active HDFC Bank Debit Card with me" },
+    { text: "My registered mobile number is active to receive OTP" },
+    { text: "I know the last 4 digits of my Debit Card" },
+    { text: "I am not using a blocked, hotlisted or expired card" },
+    { text: "I have my Date of Birth or Customer ID handy for identity verification" },
+  ],
+  DEBIT_CARD_HOTLIST: [
+    { text: "I am 18 years or older and hold an active HDFC Bank account" },
+    { text: "I have my Debit Card details or account details handy" },
+    { text: "My registered mobile number is active to receive OTP" },
+    { text: "I understand that hotlisting will block the selected card immediately" },
+    { text: "I have a delivery address ready if I need card re-issuance" },
+    { text: "I have my Date of Birth or Customer ID handy for identity verification" },
+  ],
+  CHEQUE_BOOK: [
+    { text: "I am 18 years or older and hold an active HDFC Bank Savings/Current Account" },
+    { text: "My account is active and eligible for cheque book issuance" },
+    { text: "My registered mobile number and address are up to date" },
+    { text: "I know the account for which I need a cheque book" },
+    { text: "I have selected the required number of cheque leaves" },
+    { text: "I have my Date of Birth or Customer ID handy for identity verification" },
+  ],
+  ADDRESS_CHANGE: [
+    { text: "I am 18 years or older and hold an active HDFC Bank relationship" },
+    { text: "I have a valid KYC address proof (Aadhaar/Passport/Voter ID/Driving Licence)" },
+    { text: "My registered mobile number is active to receive OTP" },
+    { text: "I can provide the complete new address as per my proof document" },
+    { text: "I understand the address update is subject to bank verification" },
+    { text: "I have my Date of Birth or Customer ID handy for identity verification" },
+  ],
+  AEPS_CONTROL: [
+    { text: "I am 18 years or older and hold an active HDFC Bank account" },
+    { text: "My Aadhaar/mobile number is available for verification" },
+    { text: "I understand enabling/disabling AePS affects Aadhaar-based transactions" },
+    { text: "My registered mobile number is active to receive OTP" },
+    { text: "I have the account details for which AePS needs to be changed" },
+    { text: "I have my Date of Birth or Customer ID handy for identity verification" },
+  ],
+  PERSONAL_LOAN: [
+    { text: "I am 21–60 years old and a resident of India" },
+    { text: "I have a regular monthly income (salaried or self-employed)" },
+    { text: "I have my PAN card and contact details handy" },
+    { text: "My registered mobile number is active to receive OTP" },
+    { text: "I understand final approval is subject to bank credit review" },
+    { text: "I have my Date of Birth or Customer ID handy for identity verification" },
+  ],
+};

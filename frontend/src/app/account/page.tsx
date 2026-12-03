@@ -18,10 +18,12 @@ import { usePortal } from "@/components/PortalProvider";
 import { CustomerAuthForm } from "@/components/customer/CustomerAuthForm";
 import {
   MY_LOAN_APPLICATIONS,
+  MY_SERVICE_JOURNEYS,
   MY_SERVICE_REQUESTS,
   type MyLoanApplication,
   type MyServiceRequest,
 } from "@/lib/graphql/customerOperations";
+import type { ServiceJourney } from "@/lib/graphql/journeyOperations";
 import { getServiceLabel } from "@/lib/serviceCatalog";
 import { formatINR } from "@/lib/finance";
 
@@ -50,8 +52,13 @@ export default function AccountPage() {
     myServiceRequests: MyServiceRequest[];
   }>(MY_SERVICE_REQUESTS, { skip: !customer });
 
+  const { data: journeyData, loading: journeysLoading } = useQuery<{
+    myServiceJourneys: ServiceJourney[];
+  }>(MY_SERVICE_JOURNEYS, { skip: !customer });
+
   const loans = loanData?.myLoanApplications ?? [];
   const services = serviceData?.myServiceRequests ?? [];
+  const journeys = journeyData?.myServiceJourneys ?? [];
 
   if (!ready) {
     return (
@@ -114,7 +121,7 @@ export default function AccountPage() {
     );
   }
 
-  const loading = loansLoading || servicesLoading;
+  const loading = loansLoading || servicesLoading || journeysLoading;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
@@ -144,28 +151,16 @@ export default function AccountPage() {
 
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Loan applications
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#004C8F]">
-            {loans.length}
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Loan applications</p>
+          <p className="mt-1 text-2xl font-extrabold text-[#004C8F]">{loans.length}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Service requests
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#004C8F]">
-            {services.length}
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Service requests / journeys</p>
+          <p className="mt-1 text-2xl font-extrabold text-[#004C8F]">{services.length + journeys.length}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Available here
-          </p>
-          <p className="mt-1 text-sm font-semibold text-slate-700">
-            Even after you sign out and return
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Saved in account</p>
+          <p className="mt-1 text-sm font-semibold text-slate-700">Available after you sign out and return</p>
         </div>
       </div>
 
@@ -272,17 +267,14 @@ export default function AccountPage() {
       <section className="mt-8">
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900">
-            <Sparkles className="h-5 w-5 text-[#004C8F]" /> Insta Service Requests
+            <Sparkles className="h-5 w-5 text-[#004C8F]" /> Insta Service Requests & Journeys
           </h2>
-          <Link
-            href="/#digital-services"
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#004C8F] hover:underline"
-          >
+          <Link href="/#digital-services" className="inline-flex items-center gap-1 text-xs font-bold text-[#004C8F] hover:underline">
             New request <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        {services.length === 0 ? (
+        {services.length === 0 && journeys.length === 0 ? (
           <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center">
             <FileText className="mx-auto h-7 w-7 text-slate-300" />
             <p className="mt-2 text-sm font-semibold text-slate-700">
@@ -294,50 +286,46 @@ export default function AccountPage() {
           </div>
         ) : (
           <div className="mt-3 grid gap-3">
-            {services.map((request) => (
-              <article
-                key={request.id}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-              >
+            {journeys.map((j) => (
+              <article key={j.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <p className="font-mono text-xs font-bold text-[#004C8F]">
-                      {request.referenceNumber}
-                    </p>
-                    <h3 className="mt-1 text-base font-bold text-slate-900">
-                      {getServiceLabel(request.serviceType)}
-                    </h3>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {request.customerName} • +91 {request.mobile}
-                    </p>
+                    <p className="font-mono text-xs font-bold text-[#004C8F]">{j.srnNumber}</p>
+                    <h3 className="mt-1 text-base font-bold text-slate-900">{getServiceLabel(j.serviceType)}</h3>
+                    <p className="mt-0.5 text-xs text-slate-500">{j.userName} • +91 {j.mobile}{j.panMasked ? ` • PAN ${j.panMasked}` : ""}</p>
                   </div>
-                  <span
-                    className={`self-start rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(
-                      request.status
-                    )}`}
-                  >
-                    {request.status}
-                  </span>
+                  <span className={`self-start rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(j.status)}`}>{j.status}</span>
                 </div>
                 <div className="mt-3 flex flex-col gap-3 rounded-lg bg-slate-50 p-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-1.5 text-slate-600">
-                    <Clock className="h-3.5 w-3.5 text-slate-400" />
-                    Submitted {formatDate(request.createdAt)}
+                  <div className="text-slate-600">
+                    <div className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5 text-slate-400" />Updated {j.updatedAt ? formatDate(j.updatedAt) : "—"}</div>
+                    {j.expiresAt ? <div className="mt-1 text-[11px] text-slate-500">Expires {formatDate(j.expiresAt)}</div> : null}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => openTrack(request.referenceNumber)}
-                    className="self-start rounded-lg bg-[#004C8F] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#003A6E] sm:self-auto"
-                  >
-                    View status
-                  </button>
+                  <div className="flex gap-2">
+                    {j.resumeToken && !j.tokenUsed && !["SUBMITTED","UNDER_REVIEW","APPROVED","REJECTED","LINK_DISABLED"].includes(j.status) ? (
+                      <Link href={`/resume/${j.resumeToken}`} className="rounded-lg bg-[#ED232A] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#D11920]">Resume</Link>
+                    ) : null}
+                    <button type="button" onClick={() => openTrack(j.srnNumber)} className="rounded-lg bg-[#004C8F] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#003A6E]">View status</button>
+                  </div>
                 </div>
-                {request.adminRemarks ? (
-                  <p className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-slate-700">
-                    <span className="font-bold text-[#004C8F]">Bank remarks:</span>{" "}
-                    {request.adminRemarks}
-                  </p>
-                ) : null}
+                {j.adminRemarks ? <p className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-slate-700"><span className="font-bold text-[#004C8F]">Bank remarks:</span> {j.adminRemarks}</p> : null}
+              </article>
+            ))}
+            {services.map((request) => (
+              <article key={request.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <p className="font-mono text-xs font-bold text-[#004C8F]">{request.referenceNumber}</p>
+                    <h3 className="mt-1 text-base font-bold text-slate-900">{getServiceLabel(request.serviceType)}</h3>
+                    <p className="mt-0.5 text-xs text-slate-500">{request.customerName} • +91 {request.mobile}</p>
+                  </div>
+                  <span className={`self-start rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(request.status)}`}>{request.status}</span>
+                </div>
+                <div className="mt-3 flex flex-col gap-3 rounded-lg bg-slate-50 p-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-1.5 text-slate-600"><Clock className="h-3.5 w-3.5 text-slate-400" />Submitted {formatDate(request.createdAt)}</div>
+                  <button type="button" onClick={() => openTrack(request.referenceNumber)} className="self-start rounded-lg bg-[#004C8F] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#003A6E] sm:self-auto">View status</button>
+                </div>
+                {request.adminRemarks ? <p className="mt-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-slate-700"><span className="font-bold text-[#004C8F]">Bank remarks:</span> {request.adminRemarks}</p> : null}
               </article>
             ))}
           </div>

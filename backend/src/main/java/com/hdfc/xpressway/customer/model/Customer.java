@@ -1,43 +1,24 @@
 package com.hdfc.xpressway.customer.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
 import java.time.Instant;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
-@Entity
-@Table(name = "customers")
+@Document(collection = "customers")
 public class Customer {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    @Column(nullable = false, length = 120)
     private String fullName;
 
-    @Column(nullable = false, unique = true, length = 200)
+    @Indexed(unique = true)
     private String email;
 
-    @Column(nullable = false, length = 10)
     private String mobile;
-
-    @Column(nullable = false, length = 255)
     private String passwordHash;
-
-    @Column(nullable = false, updatable = false)
-    private String createdAt;
-
-    @PrePersist
-    void onCreate() {
-        if (this.createdAt == null) {
-            this.createdAt = Instant.now().toString();
-        }
-    }
+    private Instant createdAt;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -49,6 +30,6 @@ public class Customer {
     public void setMobile(String mobile) { this.mobile = mobile; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
-    public String getCreatedAt() { return createdAt; }
-    public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

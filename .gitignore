@@ -17,3 +17,9 @@ frontend/build/
 frontend/next-env.d.ts
 frontend/tsconfig.tsbuildinfo
 *.tsbuildinfo
+
+# Env / secrets
+.env
+.env.*
+backend/.env
+frontend/.env.local

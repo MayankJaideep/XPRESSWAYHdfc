@@ -57,6 +57,7 @@ input LoanApplicationInput {
 }
 
 enum ServiceType {
+    PERSONAL_LOAN
     DEBIT_CARD_PIN
     DEBIT_CARD_HOTLIST
     CHEQUE_BOOK
@@ -69,6 +70,85 @@ enum RequestStatus {
     SUBMITTED
     APPROVED
     REJECTED
+}
+
+enum JourneyStatus {
+    DRAFT_INITIATED
+    LINK_ACTIVE
+    LINK_OPENED
+    SUBMITTED
+    UNDER_REVIEW
+    APPROVED
+    REJECTED
+    LINK_DISABLED
+}
+
+type JourneyEvent {
+    eventType: String!
+    description: String!
+    timestamp: String!
+    actor: String!
+}
+
+type ServiceJourney {
+    id: ID!
+    srnNumber: String!
+    serviceType: ServiceType!
+    userName: String!
+    mobile: String!
+    customerId: String
+    customerEmail: String
+    panMasked: String
+    formDataJson: String
+    status: JourneyStatus!
+    resumeToken: String
+    tokenUsed: Boolean!
+    expiresAt: String
+    createdAt: String
+    updatedAt: String
+    adminRemarks: String
+    events: [JourneyEvent!]!
+}
+
+type ResumeLinkPayload {
+    srnNumber: String!
+    resumeToken: String!
+    resumeUrl: String!
+    expiresAt: String!
+}
+
+type ResumeJourneyPayload {
+    srnNumber: String!
+    serviceType: ServiceType!
+    status: JourneyStatus!
+    userName: String!
+    mobile: String!
+    customerId: String
+    panMasked: String
+    formDataJson: String
+    expiresAt: String
+    remainingSeconds: Int!
+    tokenUsed: Boolean!
+}
+
+input DraftJourneyInput {
+    serviceType: ServiceType!
+    userName: String!
+    mobile: String!
+    customerId: String
+    panNumber: String
+    formDataJson: String!
+    existingSrn: String
+}
+
+input SubmitJourneyInput {
+    resumeToken: String
+    serviceType: ServiceType!
+    userName: String!
+    mobile: String!
+    customerId: String
+    panNumber: String
+    formDataJson: String!
 }
 
 type ServiceRequest {
@@ -129,6 +209,13 @@ type Query {
     myServiceRequests: [ServiceRequest!]!
     verifyAdminSession: Boolean!
     currentCustomer: Customer
+
+    # Journey / resume
+    accessResumeLink(token: String!): ResumeJourneyPayload!
+    trackJourneyBySrn(srnNumber: String!): ServiceJourney
+    myServiceJourneys: [ServiceJourney!]!
+    allServiceJourneys(serviceType: ServiceType, status: JourneyStatus): [ServiceJourney!]!
+    serviceJourneyById(id: ID!): ServiceJourney
 }
 
 type Mutation {
@@ -141,4 +228,11 @@ type Mutation {
     adminLogin(email: String!, password: String!): AuthPayload!
     registerCustomer(input: CustomerRegistrationInput!): CustomerAuthPayload!
     customerLogin(email: String!, password: String!): CustomerAuthPayload!
+
+    # Journey / resume
+    saveDraftJourney(input: DraftJourneyInput!): ResumeLinkPayload!
+    submitJourney(input: SubmitJourneyInput!): ServiceJourney!
+    adminDisableJourneyLink(id: ID!, reason: String): ServiceJourney!
+    adminRegenerateJourneyLink(id: ID!): ResumeLinkPayload!
+    adminReviewJourney(id: ID!, status: JourneyStatus!, remarks: String): ServiceJourney!
 }

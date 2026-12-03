@@ -1,93 +1,34 @@
 package com.hdfc.xpressway.loan.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
 import java.time.Instant;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.mapping.Document;
 
-@Entity
-@Table(name = "loan_applications")
+@Document(collection = "loan_applications")
 public class LoanApplication {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
-
-    @Column(nullable = false)
     private String fullName;
-
-    @Column(nullable = false, length = 10)
-    private String panNumber;
-
-    @Column(nullable = false, length = 10)
+    private String panNumber; // stores masked PAN for backward compat; raw never persisted
+    private String panEncoded;
+    private String panMasked;
     private String mobile;
-
-    @Column(nullable = false)
     private String email;
-
-    @Column(length = 200)
     private String customerEmail;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private EmploymentType employmentType;
-
-    @Column(nullable = false)
     private String companyName;
-
-    @Column(nullable = false)
     private Double monthlyIncome;
-
-    @Column(nullable = false)
     private Double loanAmount;
-
-    @Column(nullable = false)
     private Integer tenureMonths;
-
-    @Column(nullable = false)
     private Double emi;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private LoanStatus status;
-
-    @Column(length = 500)
     private String adminRemarks;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private JourneyMode journeyMode = JourneyMode.UNASSISTED;
-
-    @Column(length = 20)
     private String rmCode;
-
-    @Column(length = 300)
     private String assistedNotes;
-
-    @Column(nullable = false)
     private Boolean callbackRequested = false;
-
-    @Column(nullable = false, updatable = false)
-    private String createdAt;
-
-    @PrePersist
-    void onCreate() {
-        if (this.createdAt == null) {
-            this.createdAt = Instant.now().toString();
-        }
-        if (this.callbackRequested == null) {
-            this.callbackRequested = false;
-        }
-        if (this.journeyMode == null) {
-            this.journeyMode = JourneyMode.UNASSISTED;
-        }
-    }
+    private Instant createdAt;
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
@@ -95,6 +36,10 @@ public class LoanApplication {
     public void setFullName(String fullName) { this.fullName = fullName; }
     public String getPanNumber() { return panNumber; }
     public void setPanNumber(String panNumber) { this.panNumber = panNumber; }
+    public String getPanEncoded() { return panEncoded; }
+    public void setPanEncoded(String panEncoded) { this.panEncoded = panEncoded; }
+    public String getPanMasked() { return panMasked; }
+    public void setPanMasked(String panMasked) { this.panMasked = panMasked; }
     public String getMobile() { return mobile; }
     public void setMobile(String mobile) { this.mobile = mobile; }
     public String getEmail() { return email; }
@@ -125,6 +70,6 @@ public class LoanApplication {
     public void setAssistedNotes(String assistedNotes) { this.assistedNotes = assistedNotes; }
     public Boolean getCallbackRequested() { return callbackRequested; }
     public void setCallbackRequested(Boolean callbackRequested) { this.callbackRequested = callbackRequested; }
-    public String getCreatedAt() { return createdAt; }
-    public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

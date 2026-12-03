@@ -1,15 +1,13 @@
 "use client";
 
-import { ServiceRequestFlow } from "../ServiceRequestFlow";
-import { debitCardPinDefaults, debitCardPinFields } from "./fields";
+import { InstaServiceJourney } from "@/components/insta/InstaServiceJourney";
+import { debitCardPinFields, debitCardPinDefaults } from "./fields";
 import { debitCardPinSchema } from "./schema";
 
 export function DebitCardPinForm() {
   return (
-    <ServiceRequestFlow
+    <InstaServiceJourney
       serviceType="DEBIT_CARD_PIN"
-      title="Debit Card Insta Pin Regeneration"
-      description="Verify your card and date of birth, then set a new 4-digit PIN instantly."
       schema={debitCardPinSchema}
       fields={debitCardPinFields}
       defaultValues={debitCardPinDefaults}

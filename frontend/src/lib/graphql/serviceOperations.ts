@@ -1,6 +1,7 @@
 import { gql } from "@apollo/client";
 
 export type ServiceType =
+  | "PERSONAL_LOAN"
   | "DEBIT_CARD_PIN"
   | "DEBIT_CARD_HOTLIST"
   | "CHEQUE_BOOK"
