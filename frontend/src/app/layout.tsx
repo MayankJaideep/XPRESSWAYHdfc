@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ApolloWrapper } from "@/components/ApolloWrapper";
 import { CustomerProvider } from "@/components/CustomerProvider";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { AppChrome } from "@/components/AppChrome";
 import { PortalProvider } from "@/components/PortalProvider";
 
 export const metadata: Metadata = {
@@ -23,9 +22,7 @@ export default function RootLayout({
         <ApolloWrapper>
           <CustomerProvider>
             <PortalProvider>
-              <Header />
-              <main className="flex-1">{children}</main>
-              <Footer />
+              <AppChrome>{children}</AppChrome>
             </PortalProvider>
           </CustomerProvider>
         </ApolloWrapper>

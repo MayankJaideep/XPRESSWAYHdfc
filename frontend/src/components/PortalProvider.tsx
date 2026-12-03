@@ -11,19 +11,16 @@ import {
 } from "react";
 import { useLazyQuery } from "@apollo/client";
 import { CheckCircle2, Clock, Loader2, Search, X, XCircle } from "lucide-react";
-import {
-  GET_APPLICATION,
-  type LoanApplicationRecord,
-} from "@/lib/graphql/loanOperations";
-import {
-  TRACK_SERVICE_REQUEST,
-  type ServiceRequestRecord,
-} from "@/lib/graphql/serviceOperations";
+import { GET_APPLICATION, type LoanApplicationRecord } from "@/lib/graphql/loanOperations";
+import { TRACK_SERVICE_REQUEST, type ServiceRequestRecord } from "@/lib/graphql/serviceOperations";
+import { TRACK_JOURNEY_BY_SRN, type ServiceJourney } from "@/lib/graphql/journeyOperations";
+import { useCustomer } from "@/components/CustomerProvider";
 import { getServiceLabel } from "@/lib/serviceCatalog";
 import { formatINR } from "@/lib/finance";
 
 type TrackResult =
   | { kind: "service"; record: ServiceRequestRecord }
+  | { kind: "journey"; record: ServiceJourney }
   | { kind: "loan"; record: LoanApplicationRecord }
   | { kind: "not-found" };
 
@@ -49,60 +46,52 @@ function formatDate(value: string) {
 }
 
 export function PortalProvider({ children }: { children: ReactNode }) {
+  const { customer } = useCustomer();
   const [serviceQuery, setServiceQuery] = useState("");
   const [trackOpen, setTrackOpen] = useState(false);
   const [reference, setReference] = useState("");
   const [result, setResult] = useState<TrackResult | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
-  const [trackService, { loading: serviceLoading }] = useLazyQuery<{
-    trackServiceRequest: ServiceRequestRecord | null;
-  }>(TRACK_SERVICE_REQUEST, { fetchPolicy: "network-only" });
+  const [trackService, { loading: serviceLoading }] = useLazyQuery<{ trackServiceRequest: ServiceRequestRecord | null }>(TRACK_SERVICE_REQUEST, { fetchPolicy: "network-only" });
+  const [trackJourney, { loading: journeyLoading }] = useLazyQuery<{ trackJourneyBySrn: ServiceJourney | null }>(TRACK_JOURNEY_BY_SRN, { fetchPolicy: "network-only" });
+  const [getApplication, { loading: loanLoading }] = useLazyQuery<{ getApplication: LoanApplicationRecord | null }>(GET_APPLICATION, { fetchPolicy: "network-only" });
 
-  const [getApplication, { loading: loanLoading }] = useLazyQuery<{
-    getApplication: LoanApplicationRecord | null;
-  }>(GET_APPLICATION, { fetchPolicy: "network-only" });
-
-  const loading = serviceLoading || loanLoading;
+  const loading = serviceLoading || journeyLoading || loanLoading;
 
   const openTrack = useCallback((initialReference?: string) => {
     if (initialReference) setReference(initialReference);
     setTrackOpen(true);
     setResult(null);
-    setLookupError(null);
-  }, []);
+    setLookupError(customer ? null : "Please sign in to track your requests.");
+  }, [customer]);
 
   async function handleTrack(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!customer) { setLookupError("Please sign in to track your requests."); return; }
     const value = reference.trim();
-    if (!value) {
-      setLookupError("Enter an SRN or loan application ID.");
-      return;
-    }
-
-    setLookupError(null);
-    setResult(null);
-
+    if (!value) { setLookupError("Enter an SRN or loan application ID."); return; }
+    setLookupError(null); setResult(null);
     try {
       if (value.toUpperCase().startsWith("SRN-")) {
-        const { data, error } = await trackService({
-          variables: { referenceNumber: value.toUpperCase() },
-        });
-        if (error) throw error;
-        const record = data?.trackServiceRequest;
-        setResult(record ? { kind: "service", record } : { kind: "not-found" });
+        const srn = value.toUpperCase();
+        const [journeyRes, serviceRes] = await Promise.all([
+          trackJourney({ variables: { srnNumber: srn } }),
+          trackService({ variables: { referenceNumber: srn } }),
+        ]);
+        const journey = journeyRes.data?.trackJourneyBySrn;
+        const service = serviceRes.data?.trackServiceRequest;
+        if (journey) setResult({ kind: "journey", record: journey });
+        else if (service) setResult({ kind: "service", record: service });
+        else setResult({ kind: "not-found" });
       } else {
-        const { data, error } = await getApplication({
-          variables: { id: value },
-        });
+        const { data, error } = await getApplication({ variables: { id: value } });
         if (error) throw error;
         const record = data?.getApplication;
         setResult(record ? { kind: "loan", record } : { kind: "not-found" });
       }
     } catch (error) {
-      setLookupError(
-        error instanceof Error ? error.message : "Unable to track this request."
-      );
+      setLookupError(error instanceof Error ? error.message : "Unable to track this request.");
     }
   }
 
@@ -213,48 +202,37 @@ export function PortalProvider({ children }: { children: ReactNode }) {
                 </div>
               ) : null}
 
+              {result?.kind === "journey" ? (
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-mono text-xs font-bold text-[#004C8F]">{result.record.srnNumber}</p>
+                      <h3 className="mt-1 text-base font-bold text-slate-900">{getServiceLabel(result.record.serviceType)}</h3>
+                    </div>
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(result.record.status)}`}>{result.record.status}</span>
+                  </div>
+                  <dl className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-sm">
+                    <div className="flex justify-between gap-4"><dt className="text-slate-500">Customer</dt><dd className="font-semibold text-slate-800">{result.record.userName}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="text-slate-500">Updated</dt><dd className="text-right text-slate-700">{result.record.updatedAt ? formatDate(result.record.updatedAt) : "—"}</dd></div>
+                    {result.record.expiresAt ? <div className="flex justify-between gap-4"><dt className="text-slate-500">Link expiry</dt><dd className="text-right text-slate-700">{formatDate(result.record.expiresAt)}</dd></div> : null}
+                    {result.record.adminRemarks ? <div className="rounded-lg bg-slate-50 px-3 py-2"><dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Bank remarks</dt><dd className="mt-1 text-xs text-slate-700">{result.record.adminRemarks}</dd></div> : null}
+                  </dl>
+                </div>
+              ) : null}
+
               {result?.kind === "service" ? (
                 <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="font-mono text-xs font-bold text-[#004C8F]">
-                        {result.record.referenceNumber}
-                      </p>
-                      <h3 className="mt-1 text-base font-bold text-slate-900">
-                        {getServiceLabel(result.record.serviceType)}
-                      </h3>
+                      <p className="font-mono text-xs font-bold text-[#004C8F]">{result.record.referenceNumber}</p>
+                      <h3 className="mt-1 text-base font-bold text-slate-900">{getServiceLabel(result.record.serviceType)}</h3>
                     </div>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(
-                        result.record.status
-                      )}`}
-                    >
-                      {result.record.status}
-                    </span>
+                    <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${statusTone(result.record.status)}`}>{result.record.status}</span>
                   </div>
                   <dl className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-sm">
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500">Customer</dt>
-                      <dd className="font-semibold text-slate-800">
-                        {result.record.customerName}
-                      </dd>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-slate-500">Submitted</dt>
-                      <dd className="text-right text-slate-700">
-                        {formatDate(result.record.createdAt)}
-                      </dd>
-                    </div>
-                    {result.record.adminRemarks ? (
-                      <div className="rounded-lg bg-slate-50 px-3 py-2">
-                        <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-                          Bank remarks
-                        </dt>
-                        <dd className="mt-1 text-xs text-slate-700">
-                          {result.record.adminRemarks}
-                        </dd>
-                      </div>
-                    ) : null}
+                    <div className="flex justify-between gap-4"><dt className="text-slate-500">Customer</dt><dd className="font-semibold text-slate-800">{result.record.customerName}</dd></div>
+                    <div className="flex justify-between gap-4"><dt className="text-slate-500">Submitted</dt><dd className="text-right text-slate-700">{formatDate(result.record.createdAt)}</dd></div>
+                    {result.record.adminRemarks ? <div className="rounded-lg bg-slate-50 px-3 py-2"><dt className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Bank remarks</dt><dd className="mt-1 text-xs text-slate-700">{result.record.adminRemarks}</dd></div> : null}
                   </dl>
                 </div>
               ) : null}

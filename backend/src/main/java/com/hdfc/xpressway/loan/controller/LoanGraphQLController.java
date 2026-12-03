@@ -57,7 +57,7 @@ public class LoanGraphQLController {
             @Argument @Valid LoanApplicationInput input,
             @ContextValue(name = CustomerGraphQlHeaderInterceptor.CUSTOMER_TOKEN_CONTEXT_KEY, required = false)
             String customerToken) {
-        String customerEmail = customerAuthService.resolveOptionalEmail(customerToken).orElse(null);
+        String customerEmail = customerAuthService.requireEmail(customerToken);
         return loanService.submitApplication(input, customerEmail);
     }
 
@@ -66,7 +66,7 @@ public class LoanGraphQLController {
             @Argument @Valid LoanApplicationInput input,
             @ContextValue(name = CustomerGraphQlHeaderInterceptor.CUSTOMER_TOKEN_CONTEXT_KEY, required = false)
             String customerToken) {
-        String customerEmail = customerAuthService.resolveOptionalEmail(customerToken).orElse(null);
+        String customerEmail = customerAuthService.requireEmail(customerToken);
         return loanService.saveAssistedDraft(input, customerEmail);
     }
 

@@ -40,7 +40,7 @@ public class ServiceRequestGraphQLController {
             @Argument @Valid ServiceRequestInput input,
             @ContextValue(name = CustomerGraphQlHeaderInterceptor.CUSTOMER_TOKEN_CONTEXT_KEY, required = false)
             String customerToken) {
-        String customerEmail = customerAuthService.resolveOptionalEmail(customerToken).orElse(null);
+        String customerEmail = customerAuthService.requireEmail(customerToken);
         return serviceRequestService.submit(input, customerEmail);
     }
 

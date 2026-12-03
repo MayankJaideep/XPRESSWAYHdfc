@@ -99,6 +99,31 @@ export const MY_SERVICE_REQUESTS = gql`
   }
 `;
 
+const JOURNEY_FIELDS = `
+  id
+  srnNumber
+  serviceType
+  userName
+  mobile
+  panMasked
+  status
+  resumeToken
+  tokenUsed
+  expiresAt
+  createdAt
+  updatedAt
+  adminRemarks
+  events { eventType description timestamp actor }
+`;
+
+export const MY_SERVICE_JOURNEYS = gql`
+  query MyServiceJourneys {
+    myServiceJourneys {
+      ${JOURNEY_FIELDS}
+    }
+  }
+`;
+
 export type MyLoanApplication = Pick<
   LoanApplicationRecord,
   | "id"

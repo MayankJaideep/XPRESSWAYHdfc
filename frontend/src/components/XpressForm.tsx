@@ -14,6 +14,7 @@ import { loanSchema, type LoanFormData } from "@/schemas/loanSchema";
 import {
   GET_APPLICATION, REQUEST_CALLBACK, SAVE_ASSISTED_DRAFT, SUBMIT_LOAN_APPLICATION, type LoanApplicationRecord,
 } from "@/lib/graphql/loanOperations";
+import { SAVE_DRAFT_JOURNEY, SUBMIT_JOURNEY, type ResumeJourneyPayload, type ResumeLinkPayload } from "@/lib/graphql/journeyOperations";
 import { ANNUAL_INTEREST_RATE, calculateMonthlyEmi, formatCompactINR, formatINR } from "@/lib/finance";
 
 const STEPS = [
@@ -26,11 +27,15 @@ const STEP_FIELDS: Record<number, (keyof LoanFormData)[]> = { 1: ["fullName", "p
 const AMOUNT_PRESETS = [100000, 300000, 500000, 1000000, 2000000];
 const TENURE_PRESETS = [12, 24, 36, 48, 60];
 
-export function XpressForm() {
+type LoanResumeJourney = ResumeJourneyPayload & { formData: Record<string, unknown> };
+
+export function XpressForm({ resumeJourney, resumeToken }: { resumeJourney?: LoanResumeJourney; resumeToken?: string } = {}) {
   const searchParams = useSearchParams();
   const [currentStep, setCurrentStep] = useState(1);
   const [submittedApplication, setSubmittedApplication] = useState<LoanApplicationRecord | null>(null);
+  const [submittedJourneySrn, setSubmittedJourneySrn] = useState<string | null>(null);
   const [draftApplication, setDraftApplication] = useState<LoanApplicationRecord | null>(null);
+  const [draftLink, setDraftLink] = useState<ResumeLinkPayload | null>(null);
   const [copied, setCopied] = useState("");
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
   const [resumeInfo, setResumeInfo] = useState<{ id: string; rmCode?: string | null } | null>(null);
@@ -48,6 +53,8 @@ export function XpressForm() {
   const [saveDraft, { loading: isSavingDraft, error: draftError }] = useMutation<{ saveAssistedDraft: LoanApplicationRecord }>(SAVE_ASSISTED_DRAFT);
   const [requestCallback, { loading: isRequestingCallback }] = useMutation<{ requestCallback: boolean }>(REQUEST_CALLBACK);
   const [fetchApplication] = useLazyQuery<{ getApplication: LoanApplicationRecord | null }>(GET_APPLICATION, { fetchPolicy: "network-only" });
+  const [saveJourneyDraft, { loading: isSavingJourneyDraft }] = useMutation<{ saveDraftJourney: ResumeLinkPayload }>(SAVE_DRAFT_JOURNEY);
+  const [submitJourneyMutation, { loading: isSubmittingJourney }] = useMutation(SUBMIT_JOURNEY);
 
   const values = watch();
   const loanAmount = Number(values.loanAmount) || 0;
@@ -66,6 +73,26 @@ export function XpressForm() {
   const tenurePct = Math.min(100, Math.max(0, ((tenureMonths - 12) / (60 - 12)) * 100));
 
   useEffect(() => {
+    if (resumeJourney) {
+      const fd = resumeJourney.formData || {};
+      reset({
+        fullName: String(fd.fullName ?? resumeJourney.userName ?? ""),
+        panNumber: String(fd.panNumber ?? ""),
+        mobile: String(fd.mobile ?? resumeJourney.mobile ?? ""),
+        email: String(fd.email ?? ""),
+        employmentType: (fd.employmentType as LoanFormData["employmentType"]) || "SALARIED",
+        companyName: String(fd.companyName ?? ""),
+        monthlyIncome: Number(fd.monthlyIncome ?? 50000),
+        loanAmount: Number(fd.loanAmount ?? 500000),
+        tenureMonths: Number(fd.tenureMonths ?? 36),
+        journeyMode: (fd.journeyMode as LoanFormData["journeyMode"]) || "UNASSISTED",
+        rmCode: String(fd.rmCode ?? ""),
+        assistedNotes: String(fd.assistedNotes ?? ""),
+      });
+      setCurrentStep(4);
+      setBannerMsg(`Resumed journey ${resumeJourney.srnNumber}. Please verify and submit before expiry.`);
+      return;
+    }
     const modeParam = (searchParams.get("mode") || "").toUpperCase();
     const rmParam = (searchParams.get("rmCode") || "").toUpperCase();
     const amountParam = Number(searchParams.get("amount"));
@@ -98,7 +125,7 @@ export function XpressForm() {
     if (mobile) patch.mobile = mobile.replace(/\D/g, "").slice(0, 10);
     if (pan) patch.panNumber = pan.toUpperCase().slice(0, 10);
     if (Object.keys(patch).length) reset({ ...getValues(), ...patch });
-  }, [searchParams, fetchApplication, reset, getValues]);
+  }, [searchParams, fetchApplication, reset, getValues, resumeJourney]);
 
   async function handleNext() {
     const fields = STEP_FIELDS[currentStep];
@@ -122,6 +149,14 @@ export function XpressForm() {
   }
 
   async function onSubmit(data: LoanFormData) {
+    if (resumeToken) {
+      const res = await submitJourneyMutation({
+        variables: { input: { resumeToken, serviceType: "PERSONAL_LOAN", userName: data.fullName.trim(), mobile: data.mobile.trim(), customerId: "LOAN-APPLICANT", panNumber: data.panNumber.trim().toUpperCase(), formDataJson: JSON.stringify(data) } },
+      });
+      const srn = res.data?.submitJourney?.srnNumber;
+      if (srn) { setSubmittedJourneySrn(srn); setBannerMsg(null); }
+      return;
+    }
     const res = await submitLoanApplication({ variables: { input: toInput(data) } });
     if (res.data?.submitLoanApplication) {
       const app = res.data.submitLoanApplication;
@@ -130,6 +165,15 @@ export function XpressForm() {
         setBannerMsg("Your application is under review. You can switch to Assisted Mode for RM support.");
       }
     }
+  }
+
+  async function handleSaveJourneyDraft() {
+    const data = getValues();
+    if (!data.fullName?.trim() || !/^[6-9]\d{9}$/.test(data.mobile || "")) { setBannerMsg("Enter at least name and valid mobile to save a draft."); return; }
+    const res = await saveJourneyDraft({
+      variables: { input: { serviceType: "PERSONAL_LOAN", userName: data.fullName.trim(), mobile: data.mobile.trim(), customerId: "LOAN-APPLICANT", panNumber: data.panNumber?.trim().toUpperCase() || undefined, formDataJson: JSON.stringify(data), existingSrn: resumeJourney?.srnNumber } },
+    });
+    if (res.data?.saveDraftJourney) { setDraftLink(res.data.saveDraftJourney); setBannerMsg(null); }
   }
 
   async function handleSaveDraft() {
@@ -159,6 +203,19 @@ export function XpressForm() {
     navigator.clipboard.writeText(text).then(() => { setCopied(key); setTimeout(() => setCopied(""), 2000); }).catch(() => { });
   }
 
+  if (submittedJourneySrn) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6"><div className="rounded-2xl border border-emerald-200 bg-white p-8 shadow-xl text-center">
+        <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" />
+        <p className="mt-3 text-xs font-bold uppercase tracking-widest text-emerald-700">Loan Journey Submitted</p>
+        <h2 className="mt-2 text-2xl font-bold text-slate-900">Application Under Review</h2>
+        <p className="mt-2 text-sm text-slate-600">Your resumed loan journey has been submitted and is under bank review.</p>
+        <div className="mt-5 inline-flex flex-col rounded-xl border border-blue-100 bg-blue-50 px-6 py-4"><span className="text-[11px] uppercase tracking-wider text-slate-500">SRN Number</span><span className="font-mono text-lg font-extrabold text-[#004C8F]">{submittedJourneySrn}</span></div>
+        <div className="mt-6"><Link href="/" className="inline-flex items-center gap-2 rounded-lg bg-[#004C8F] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#003A6E]">Go to Home <ArrowRight className="h-4 w-4" /></Link></div>
+      </div></div>
+    );
+  }
+
   if (submittedApplication) {
     const app = submittedApplication;
     const assistedReview = app.status === "ASSISTED_REVIEW";
@@ -168,9 +225,7 @@ export function XpressForm() {
           <div className="bg-gradient-to-r from-[#004C8F] to-[#1E3A5F] px-6 py-8 text-white sm:px-8">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400/20">
-                  <Clock className="h-7 w-7 text-amber-300" />
-                </div>
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400/20"><Clock className="h-7 w-7 text-amber-300" /></div>
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-widest text-blue-200">HDFC XpressWay Application Receipt</p>
                   <h2 className="mt-1 text-2xl font-bold">Application Submitted — Under Bank Review</h2>
@@ -190,11 +245,6 @@ export function XpressForm() {
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs text-slate-500">Loan Amount</p><p className="mt-1 text-2xl font-bold text-slate-900">{formatINR(app.loanAmount)}</p></div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4"><p className="text-xs text-slate-500">Journey / Tenure</p><p className="mt-1 text-lg font-bold text-slate-900">{app.journeyMode}{app.rmCode ? ` (${app.rmCode})` : ""}</p><p className="text-xs text-slate-500">{app.tenureMonths} months</p></div>
             </div>
-            {app.journeyMode === "UNASSISTED" && app.status === "UNDER_REVIEW" && (
-              <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                Need RM support for this application? <button onClick={() => { setSubmittedApplication(null); setValue("journeyMode", "ASSISTED", { shouldValidate: true }); setCurrentStep(1); }} className="font-semibold underline">Switch to Assisted Mode</button> to continue with an RM.
-              </div>
-            )}
             <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
               <button onClick={() => { reset(); setSubmittedApplication(null); setDraftApplication(null); setResumeInfo(null); setCurrentStep(1); setBannerMsg(null); }} className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Start New Application</button>
               <Link href="/#digital-services" className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#004C8F] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#003A6E]">Explore Insta Services <ArrowRight className="h-4 w-4" /></Link>
@@ -350,13 +400,34 @@ export function XpressForm() {
               <button type="button" onClick={handleNext} className="inline-flex items-center gap-2 rounded-lg bg-[#004C8F] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#003A6E]">Continue <ArrowRight className="h-4 w-4" /></button>
             ) : (
               <div className="flex items-center gap-2">
-                {journeyMode === "ASSISTED" && !resumeInfo?.id && <button type="button" onClick={handleSaveDraft} disabled={isSavingDraft} className="inline-flex items-center gap-2 rounded-lg border border-[#004C8F] bg-white px-4 py-2.5 text-sm font-semibold text-[#004C8F] disabled:opacity-60">{isSavingDraft ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save Draft</button>}
-                <button type="submit" disabled={isSubmitting} className="inline-flex items-center gap-2 rounded-lg bg-[#ED232A] px-7 py-2.5 text-sm font-bold text-white hover:bg-[#D11920] disabled:opacity-70">{isSubmitting ? <><Loader2 className="h-4 w-4 animate-spin" />Processing...</> : <><span>Submit XpressWay Application</span><CheckCircle2 className="h-4 w-4" /></>}</button>
+                <button type="button" onClick={handleSaveJourneyDraft} disabled={isSavingJourneyDraft} className="inline-flex items-center gap-2 rounded-lg border border-[#004C8F] bg-white px-4 py-2.5 text-sm font-semibold text-[#004C8F] disabled:opacity-60">{isSavingJourneyDraft ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save & Continue Later</button>
+                {journeyMode === "ASSISTED" && !resumeInfo?.id && !resumeToken && <button type="button" onClick={handleSaveDraft} disabled={isSavingDraft} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 disabled:opacity-60">{isSavingDraft ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save RM Draft</button>}
+                <button type="submit" disabled={isSubmitting || isSubmittingJourney} className="inline-flex items-center gap-2 rounded-lg bg-[#ED232A] px-7 py-2.5 text-sm font-bold text-white hover:bg-[#D11920] disabled:opacity-70">{(isSubmitting || isSubmittingJourney) ? <><Loader2 className="h-4 w-4 animate-spin" />Processing...</> : <><span>Submit XpressWay Application</span><CheckCircle2 className="h-4 w-4" /></>}</button>
               </div>
             )}
           </div>
         </form>
       </div>
+
+      {draftLink ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div><p className="text-xs font-bold uppercase tracking-wider text-[#004C8F]">Draft Saved</p><h3 className="mt-1 text-lg font-bold text-slate-900">Continuation link generated</h3></div>
+              <button type="button" onClick={() => setDraftLink(null)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100">✕</button>
+            </div>
+            <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
+              <div><p className="text-[11px] uppercase tracking-wider text-slate-500">SRN Number</p><p className="font-mono font-bold text-[#004C8F]">{draftLink.srnNumber}</p></div>
+              <div><p className="text-[11px] uppercase tracking-wider text-slate-500">Resume Link</p><p className="break-all font-medium text-slate-800">{draftLink.resumeUrl}</p></div>
+              <div><p className="text-[11px] uppercase tracking-wider text-slate-500">Expires At</p><p className="font-semibold text-amber-700">{new Date(draftLink.expiresAt).toLocaleString("en-IN")}</p></div>
+            </div>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => copyText(draftLink.resumeUrl, "journey")} className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#004C8F] bg-white px-4 py-2 text-sm font-semibold text-[#004C8F] hover:bg-blue-50"><Link2 className="h-4 w-4" /> {copied === "journey" ? "Copied" : "Copy Link"}</button>
+              <button type="button" onClick={() => setDraftLink(null)} className="rounded-lg bg-[#004C8F] px-4 py-2 text-sm font-semibold text-white hover:bg-[#003A6E]">Done</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

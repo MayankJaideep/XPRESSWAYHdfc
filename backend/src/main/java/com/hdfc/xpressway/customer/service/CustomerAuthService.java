@@ -22,7 +22,6 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class CustomerAuthService {
@@ -44,11 +43,8 @@ public class CustomerAuthService {
     @Value("${app.customer.token-ttl-seconds:2592000}")
     private long tokenTtlSeconds;
 
-    public CustomerAuthService(CustomerRepository repository) {
-        this.repository = repository;
-    }
+    public CustomerAuthService(CustomerRepository repository) { this.repository = repository; }
 
-    @Transactional
     public CustomerAuthPayload register(CustomerRegistrationInput input) {
         String email = normalizeEmail(input.email());
         if (repository.existsByEmailIgnoreCase(email)) {
@@ -59,11 +55,11 @@ public class CustomerAuthService {
         customer.setEmail(email);
         customer.setMobile(input.mobile().trim());
         customer.setPasswordHash(hashPassword(input.password()));
+        customer.setCreatedAt(Instant.now());
         Customer saved = repository.save(customer);
         return toPayload(saved);
     }
 
-    @Transactional(readOnly = true)
     public CustomerAuthPayload login(String email, String password) {
         String normalizedEmail = normalizeEmail(email);
         Customer customer = repository.findByEmailIgnoreCase(normalizedEmail)
@@ -74,18 +70,11 @@ public class CustomerAuthService {
         return toPayload(customer);
     }
 
-    @Transactional(readOnly = true)
     public Optional<Customer> findCurrentCustomer(String rawToken) {
         String token = extractToken(rawToken);
-        if (token == null || token.isBlank()) {
-            return Optional.empty();
-        }
-        try {
-            String email = verifyToken(token);
-            return repository.findByEmailIgnoreCase(email);
-        } catch (CustomerUnauthorizedException ex) {
-            return Optional.empty();
-        }
+        if (token == null || token.isBlank()) return Optional.empty();
+        try { return repository.findByEmailIgnoreCase(verifyToken(token)); }
+        catch (CustomerUnauthorizedException ex) { return Optional.empty(); }
     }
 
     public Optional<String> resolveOptionalEmail(String rawToken) {
@@ -97,15 +86,10 @@ public class CustomerAuthService {
                 .orElseThrow(() -> new CustomerUnauthorizedException("Customer authentication required"));
     }
 
-    public String requireEmail(String rawToken) {
-        return requireCustomer(rawToken).getEmail();
-    }
+    public String requireEmail(String rawToken) { return requireCustomer(rawToken).getEmail(); }
 
     private CustomerAuthPayload toPayload(Customer customer) {
-        return new CustomerAuthPayload(
-                createToken(customer.getEmail()),
-                customer,
-                tokenTtlSeconds);
+        return new CustomerAuthPayload(createToken(customer.getEmail()), customer, tokenTtlSeconds);
     }
 
     private String createToken(String email) {
@@ -121,83 +105,56 @@ public class CustomerAuthService {
             String signingInput = encodedHeader + "." + encodedPayload;
             String signature = base64Url(sign(signingInput));
             return signingInput + "." + signature;
-        } catch (Exception ex) {
-            throw new IllegalStateException("Unable to create customer token", ex);
-        }
+        } catch (Exception ex) { throw new IllegalStateException("Unable to create customer token", ex); }
     }
 
     private String verifyToken(String token) {
         String[] parts = token.split("\\.", -1);
-        if (parts.length != 3) {
-            throw new CustomerUnauthorizedException("Malformed customer token");
-        }
+        if (parts.length != 3) throw new CustomerUnauthorizedException("Malformed customer token");
         String signingInput = parts[0] + "." + parts[1];
         byte[] expectedSignature = sign(signingInput);
         byte[] providedSignature;
-        try {
-            providedSignature = Base64.getUrlDecoder().decode(parts[2]);
-        } catch (IllegalArgumentException ex) {
-            throw new CustomerUnauthorizedException("Malformed customer token");
-        }
+        try { providedSignature = Base64.getUrlDecoder().decode(parts[2]); }
+        catch (IllegalArgumentException ex) { throw new CustomerUnauthorizedException("Malformed customer token"); }
         if (!MessageDigest.isEqual(expectedSignature, providedSignature)) {
             throw new CustomerUnauthorizedException("Invalid customer token signature");
         }
         try {
             JsonNode payload = objectMapper.readTree(Base64.getUrlDecoder().decode(parts[1]));
             long expiresAt = payload.path("exp").asLong(0);
-            if (expiresAt <= Instant.now().getEpochSecond()) {
-                throw new CustomerUnauthorizedException("Customer session expired");
-            }
+            if (expiresAt <= Instant.now().getEpochSecond()) throw new CustomerUnauthorizedException("Customer session expired");
             String subject = payload.path("sub").asText("");
-            if (subject.isBlank()) {
-                throw new CustomerUnauthorizedException("Invalid customer token subject");
-            }
+            if (subject.isBlank()) throw new CustomerUnauthorizedException("Invalid customer token subject");
             return normalizeEmail(subject);
-        } catch (CustomerUnauthorizedException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw new CustomerUnauthorizedException("Malformed customer token");
-        }
+        } catch (CustomerUnauthorizedException ex) { throw ex; }
+        catch (Exception ex) { throw new CustomerUnauthorizedException("Malformed customer token"); }
     }
 
     private String hashPassword(String rawPassword) {
         byte[] salt = new byte[SALT_BYTES];
         secureRandom.nextBytes(salt);
         byte[] derived = deriveKey(rawPassword, salt, PBKDF2_ITERATIONS);
-        return PBKDF2_ITERATIONS
-                + ":" + Base64.getEncoder().encodeToString(salt)
-                + ":" + Base64.getEncoder().encodeToString(derived);
+        return PBKDF2_ITERATIONS + ":" + Base64.getEncoder().encodeToString(salt) + ":" + Base64.getEncoder().encodeToString(derived);
     }
 
     private boolean verifyPassword(String rawPassword, String storedHash) {
-        if (storedHash == null || storedHash.isBlank()) {
-            return false;
-        }
+        if (storedHash == null || storedHash.isBlank()) return false;
         String[] parts = storedHash.split(":", -1);
-        if (parts.length != 3) {
-            return false;
-        }
+        if (parts.length != 3) return false;
         try {
             int iterations = Integer.parseInt(parts[0]);
             byte[] salt = Base64.getDecoder().decode(parts[1]);
             byte[] expected = Base64.getDecoder().decode(parts[2]);
             byte[] actual = deriveKey(rawPassword, salt, iterations);
             return MessageDigest.isEqual(expected, actual);
-        } catch (IllegalArgumentException ex) {
-            return false;
-        }
+        } catch (IllegalArgumentException ex) { return false; }
     }
 
     private byte[] deriveKey(String password, byte[] salt, int iterations) {
         PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, iterations, PBKDF2_KEY_BITS);
-        try {
-            SecretKeyFactory factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM);
-            return factory.generateSecret(spec).getEncoded();
-        } catch (Exception ex) {
-            throw new IllegalStateException("Unable to secure customer password", ex);
-        } finally {
-            spec.clearPassword();
-        }
+        try { return SecretKeyFactory.getInstance(PBKDF2_ALGORITHM).generateSecret(spec).getEncoded(); }
+        catch (Exception ex) { throw new IllegalStateException("Unable to secure customer password", ex); }
+        finally { spec.clearPassword(); }
     }
 
     private byte[] sign(String signingInput) {
@@ -205,27 +162,15 @@ public class CustomerAuthService {
             Mac mac = Mac.getInstance(HMAC_ALGORITHM);
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), HMAC_ALGORITHM));
             return mac.doFinal(signingInput.getBytes(StandardCharsets.UTF_8));
-        } catch (Exception ex) {
-            throw new IllegalStateException("Unable to sign customer token", ex);
-        }
+        } catch (Exception ex) { throw new IllegalStateException("Unable to sign customer token", ex); }
     }
 
-    private String base64Url(byte[] bytes) {
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-    }
-
+    private String base64Url(byte[] bytes) { return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes); }
     private String extractToken(String rawAuthorization) {
-        if (rawAuthorization == null) {
-            return null;
-        }
+        if (rawAuthorization == null) return null;
         String value = rawAuthorization.trim();
-        if (value.regionMatches(true, 0, "Bearer ", 0, 7)) {
-            return value.substring(7).trim();
-        }
+        if (value.regionMatches(true, 0, "Bearer ", 0, 7)) return value.substring(7).trim();
         return value;
     }
-
-    private String normalizeEmail(String email) {
-        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
-    }
+    private String normalizeEmail(String email) { return email == null ? "" : email.trim().toLowerCase(Locale.ROOT); }
 }
