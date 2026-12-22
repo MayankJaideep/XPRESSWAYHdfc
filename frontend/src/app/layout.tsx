@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "HDFC Bank Insta Services | Quick Banking Requests",
   description:
     "HDFC Bank Insta Services portal for debit card, cheque book, address, PAN and AePS requests — plus the XpressWay personal loan journey.",
+  icons: { icon: "/hdfc-bank-in-logo.png" },
 };
 
 export default function RootLayout({

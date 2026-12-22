@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { FileSpreadsheet, Loader2, LogOut, ShieldCheck } from "lucide-react";
+import { FileSpreadsheet, Link2, Loader2, LogOut, ShieldCheck } from "lucide-react";
 import { LoanApplicationsPanel } from "@/components/admin/LoanApplicationsPanel";
 import { ServiceRequestsPanel } from "@/components/admin/ServiceRequestsPanel";
+import { SubmittedServiceRequestsPanel } from "@/components/admin/SubmittedServiceRequestsPanel";
 import { useAdminGuard } from "@/lib/useAdminGuard";
 
-type AdminTab = "loans" | "services";
+type AdminTab = "loans" | "services" | "journeys";
 
 export default function AdminDashboardPage() {
   const { ready, username, logout } = useAdminGuard();
@@ -77,10 +78,30 @@ export default function AdminDashboardPage() {
           <ShieldCheck className="h-4 w-4" />
           Service Requests
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "journeys"}
+          onClick={() => setTab("journeys")}
+          className={`inline-flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-bold transition ${
+            tab === "journeys"
+              ? "border-[#004C8F] text-[#004C8F]"
+              : "border-transparent text-slate-500 hover:text-slate-800"
+          }`}
+        >
+          <Link2 className="h-4 w-4" />
+          Journeys &amp; Links
+        </button>
       </div>
 
       <div className="mt-6">
-        {tab === "loans" ? <LoanApplicationsPanel /> : <ServiceRequestsPanel />}
+        {tab === "loans" ? (
+          <LoanApplicationsPanel />
+        ) : tab === "services" ? (
+          <SubmittedServiceRequestsPanel />
+        ) : (
+          <ServiceRequestsPanel />
+        )}
       </div>
     </div>
   );
