@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -11,23 +11,19 @@ import {
   Lock,
   LogOut,
   Search,
-  ShieldCheck,
-  X,
 } from "lucide-react";
 import { clearAdminSession } from "@/lib/adminSession";
 import { usePortal } from "@/components/PortalProvider";
 import { useCustomer } from "@/components/CustomerProvider";
-import { CustomerAuthForm } from "@/components/customer/CustomerAuthForm";
-
 import { HdfcBankLogo } from "@/components/HdfcBankLogo";
-function Brand() { return <HdfcBankLogo size="sm" href="/" />; }
+
+function Brand() { return <HdfcBankLogo size="sm" href="/" className="rounded-sm" />; }
 
 export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { serviceQuery, setServiceQuery, openTrack } = usePortal();
   const { customer, logout } = useCustomer();
-  const [loginOpen, setLoginOpen] = useState(false);
   const isAdmin = pathname?.startsWith("/admin");
   const isAdminLogin = pathname === "/admin/login";
 
@@ -96,101 +92,94 @@ export function Header() {
   }
 
   return (
-    <>
-      <header className="sticky top-0 z-40 shadow-md">
-        <div className="bg-[#004C8F] text-white">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-            <Brand />
-            <div className="hidden items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold text-blue-50 lg:flex">
-              You are in Personal Banking
-              <ChevronDown className="h-3.5 w-3.5 text-blue-200" />
-            </div>
-            <div className="flex items-center gap-2 text-[11px] font-semibold sm:gap-4">
-              <Link href="/#help" className="hidden text-blue-100 transition hover:text-white sm:inline">About Us</Link>
-              <button
-                type="button"
-                onClick={() => (customer ? openTrack() : setLoginOpen(true))}
-                className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-blue-50 transition hover:bg-white/20"
-              >
-                Track Request
-              </button>
-              {customer ? (
-                <Link href="/account" className="hidden rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-blue-50 transition hover:bg-white/20 sm:inline">
-                  My Requests
+    <header className="sticky top-0 z-40 shadow-md">
+      <div className="bg-[#003D83] text-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <Brand />
+          <div className="hidden items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-semibold text-blue-50 lg:flex">
+            You are in Personal Banking
+            <ChevronDown className="h-3.5 w-3.5 text-blue-200" />
+          </div>
+          <div className="flex items-center gap-2 text-[11px] font-semibold sm:gap-4">
+            <Link href="/#help" className="hidden text-blue-100 transition hover:text-white sm:inline">About Us</Link>
+            <button
+              type="button"
+              onClick={() => (customer ? openTrack() : router.push("/login"))}
+              className="rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-blue-50 transition hover:bg-white/20"
+            >
+              Track Request
+            </button>
+            <button
+              type="button"
+              className="hidden items-center gap-1 text-blue-100 transition hover:text-white sm:flex"
+            >
+              <Globe2 className="h-3.5 w-3.5" />
+              English
+              <ChevronDown className="h-3 w-3" />
+            </button>
+            {customer ? (
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/account"
+                  className="flex items-center gap-2 rounded-full border border-white/25 bg-white/10 py-1 pl-1 pr-3 text-blue-50 transition hover:bg-white/20"
+                  title={customer.email}
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-xs font-extrabold text-[#004C8F]">
+                    {customer.fullName.charAt(0).toUpperCase()}
+                  </span>
+                  <span className="hidden max-w-[110px] truncate text-[11px] font-bold sm:inline">
+                    {customer.fullName.split(" ")[0]}
+                  </span>
                 </Link>
-              ) : null}
-              <button
-                type="button"
-                className="hidden items-center gap-1 text-blue-100 transition hover:text-white sm:flex"
+                <button
+                  type="button"
+                  onClick={() => { logout(); router.push("/"); }}
+                  className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-blue-50 transition hover:bg-white/20"
+                  aria-label="Sign out"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">Sign out</span>
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 rounded bg-[#ED232A] px-4 py-2 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-[#C0151B]"
               >
-                <Globe2 className="h-3.5 w-3.5" />
-                English
-                <ChevronDown className="h-3 w-3" />
-              </button>
-            </div>
+                <Lock className="h-3.5 w-3.5" /> Login
+              </Link>
+            )}
           </div>
         </div>
+      </div>
 
-        <div className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-            <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-700">
-              {customer ? (<>
+      <div className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-slate-700">
+            {customer ? (<>
               <Link href="/#digital-services" className="hover:text-[#004C8F]">Discover Products</Link>
               <Link href="/#help" className="hover:text-[#004C8F]">Need Help</Link>
               <Link href="/#emi-calculator" className="hover:text-[#004C8F]">Better Money Choices</Link>
+              <Link href="/account" className="hover:text-[#004C8F]">My Requests</Link>
               <Link href="/#digital-services" className="hover:text-[#004C8F]">Offers</Link>
-              </>) : <span className="text-slate-500">Sign in to access services</span>}
-            </nav>
+            </>) : <span className="text-slate-500">Sign in to access services</span>}
+          </nav>
 
-            <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
-              <form
-                onSubmit={handleSearch}
-                className="hidden w-52 items-center gap-2 rounded-full border border-slate-300 bg-slate-50 px-3 py-1.5 lg:flex xl:w-72"
-              >
-                <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                <input
-                  value={serviceQuery}
-                  onChange={(event) => setServiceQuery(event.target.value)}
-                  placeholder="Search services, loans, forms..."
-                  aria-label="Search services, loans and forms"
-                  className="min-w-0 flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400"
-                />
-              </form>
-              {customer ? (
-                <div className="flex items-center gap-2">
-                  <span className="hidden text-[11px] text-blue-100 lg:inline">{customer.email}</span>
-                  <button type="button" onClick={() => { logout(); }} className="inline-flex items-center gap-1.5 rounded border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20">
-                    <LogOut className="h-3.5 w-3.5" /> Logout
-                  </button>
-                </div>
-              ) : (
-                <button type="button" onClick={() => setLoginOpen(true)} className="inline-flex items-center gap-1.5 rounded bg-[#ED232A] px-4 py-2 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-[#D11920]">
-                  <Lock className="h-3.5 w-3.5" /> Login
-                </button>
-              )}
-            </div>
-          </div>
+          <form
+            onSubmit={handleSearch}
+            className="hidden w-52 items-center gap-2 rounded-full border border-slate-300 bg-slate-50 px-3 py-1.5 lg:flex xl:w-72"
+          >
+            <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <input
+              value={serviceQuery}
+              onChange={(event) => setServiceQuery(event.target.value)}
+              placeholder="Search services, loans, forms..."
+              aria-label="Search services, loans and forms"
+              className="min-w-0 flex-1 bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400"
+            />
+          </form>
         </div>
-      </header>
-
-      {loginOpen && !customer ? (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#004C8F]"><ShieldCheck className="h-5 w-5" /></span>
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">Personal Banking Login</h2>
-                  <p className="mt-1 text-xs text-slate-500">Sign in to access services and track your requests.</p>
-                </div>
-              </div>
-              <button type="button" onClick={() => setLoginOpen(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close login"><X className="h-5 w-5" /></button>
-            </div>
-            <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-900">You must be logged in to use any feature. Your submitted journeys/forms will be available in <b>My Requests</b>.</div>
-            <div className="mt-5"><CustomerAuthForm onSuccess={() => setLoginOpen(false)} /></div>
-          </div>
-        </div>
-      ) : null}
-    </>
+      </div>
+    </header>
   );
 }

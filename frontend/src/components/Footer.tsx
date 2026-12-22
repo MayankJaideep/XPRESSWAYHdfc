@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { HdfcBankLogo } from "@/components/HdfcBankLogo";
 import { ArrowRight, Mail, Phone, ShieldCheck } from "lucide-react";
 import { usePortal } from "@/components/PortalProvider";
 
@@ -43,9 +44,7 @@ export function Footer() {
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-[#ED232A] text-[9px] font-black tracking-tight text-white">
-                HDFC
-              </span>
+              <HdfcBankLogo size="sm" variant="brandmark" href="/" className="rounded-sm" />
               <span className="text-base font-extrabold tracking-wide text-white">
                 HDFC BANK
               </span>
