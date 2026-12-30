@@ -7,6 +7,7 @@ import com.hdfc.xpressway.customer.dto.CustomerAuthPayload;
 import com.hdfc.xpressway.customer.dto.CustomerRegistrationInput;
 import com.hdfc.xpressway.customer.model.Customer;
 import com.hdfc.xpressway.customer.repository.CustomerRepository;
+import com.hdfc.xpressway.journey.util.SensitiveDataUtil;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -34,6 +35,7 @@ public class CustomerAuthService {
     private static final int SALT_BYTES = 16;
 
     private final CustomerRepository repository;
+    private final SensitiveDataUtil sensitiveDataUtil;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -43,7 +45,10 @@ public class CustomerAuthService {
     @Value("${app.customer.token-ttl-seconds:2592000}")
     private long tokenTtlSeconds;
 
-    public CustomerAuthService(CustomerRepository repository) { this.repository = repository; }
+    public CustomerAuthService(CustomerRepository repository, SensitiveDataUtil sensitiveDataUtil) {
+        this.repository = repository;
+        this.sensitiveDataUtil = sensitiveDataUtil;
+    }
 
     public CustomerAuthPayload register(CustomerRegistrationInput input) {
         String email = normalizeEmail(input.email());
@@ -53,7 +58,7 @@ public class CustomerAuthService {
         Customer customer = new Customer();
         customer.setFullName(input.fullName().trim());
         customer.setEmail(email);
-        customer.setMobile(input.mobile().trim());
+        customer.setMobile(sensitiveDataUtil.maskMobile(input.mobile().trim()));
         customer.setPasswordHash(hashPassword(input.password()));
         customer.setCreatedAt(Instant.now());
         Customer saved = repository.save(customer);

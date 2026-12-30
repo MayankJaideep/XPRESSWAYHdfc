@@ -15,7 +15,7 @@ public record ServiceRequestInput(
         String customerName,
 
         @NotBlank(message = "Registered mobile number is required")
-        @Pattern(regexp = "^[6-9]\\d{9}$", message = "Enter a valid 10-digit Indian mobile number")
+        @Pattern(regexp = "^(?:[6-9]\\d{9}|X{6}\\d{4}|\\*{6}\\d{4})$", message = "Enter a valid 10-digit Indian mobile number")
         String mobile,
 
         @NotBlank(message = "Customer ID is required")

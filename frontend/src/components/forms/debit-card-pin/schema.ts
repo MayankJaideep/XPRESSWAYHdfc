@@ -2,10 +2,10 @@ import { z } from "zod";
 
 export const debitCardPinSchema = z
   .object({
-    cardLast4: z
+    cardNumber: z
       .string()
       .trim()
-      .regex(/^\d{4}$/, "Enter the last 4 digits of your debit card"),
+      .refine((value) => /^\d{16}$/.test(value.replace(/[\s-]/g, "")), "Enter your 16-digit debit card number"),
     dob: z.string().min(1, "Date of birth is required"),
     newPin: z.string().regex(/^\d{4}$/, "New PIN must be exactly 4 digits"),
     confirmPin: z.string().regex(/^\d{4}$/, "Confirm PIN must be exactly 4 digits"),

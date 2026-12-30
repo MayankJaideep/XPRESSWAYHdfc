@@ -85,6 +85,10 @@ export default function ResumePage() {
 
   let parsedData: Record<string, unknown> = {};
   try { parsedData = journey.formDataJson ? JSON.parse(journey.formDataJson) : {}; } catch { parsedData = {}; }
+  for (const key of ["cardNumber", "panNumber", "mobile", "newPin", "confirmPin"]) {
+    const value = parsedData[key];
+    if (typeof value === "string" && /[*X•]/.test(value)) delete parsedData[key];
+  }
 
   return (
     <div>

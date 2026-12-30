@@ -29,6 +29,10 @@ const TENURE_PRESETS = [12, 24, 36, 48, 60];
 
 type LoanResumeJourney = ResumeJourneyPayload & { formData: Record<string, unknown> };
 
+function unmask(value: string) {
+  return /[*X•]/.test(value) ? "" : value;
+}
+
 export function XpressForm({ resumeJourney, resumeToken }: { resumeJourney?: LoanResumeJourney; resumeToken?: string } = {}) {
   const searchParams = useSearchParams();
   const [currentStep, setCurrentStep] = useState(1);
@@ -77,8 +81,8 @@ export function XpressForm({ resumeJourney, resumeToken }: { resumeJourney?: Loa
       const fd = resumeJourney.formData || {};
       reset({
         fullName: String(fd.fullName ?? resumeJourney.userName ?? ""),
-        panNumber: String(fd.panNumber ?? ""),
-        mobile: String(fd.mobile ?? resumeJourney.mobile ?? ""),
+        panNumber: unmask(String(fd.panNumber ?? "")),
+        mobile: unmask(String(fd.mobile ?? resumeJourney.mobile ?? "")),
         email: String(fd.email ?? ""),
         employmentType: (fd.employmentType as LoanFormData["employmentType"]) || "SALARIED",
         companyName: String(fd.companyName ?? ""),
@@ -105,7 +109,7 @@ export function XpressForm({ resumeJourney, resumeToken }: { resumeJourney?: Loa
         const app = data?.getApplication;
         if (!app) { setBannerMsg("Resume link not found. You can continue with a new application."); return; }
         reset({
-          fullName: app.fullName, panNumber: app.panNumber, mobile: app.mobile, email: app.email,
+          fullName: app.fullName, panNumber: unmask(app.panNumber), mobile: unmask(app.mobile), email: app.email,
           employmentType: app.employmentType, companyName: app.companyName, monthlyIncome: app.monthlyIncome,
           loanAmount: app.loanAmount, tenureMonths: app.tenureMonths, journeyMode: app.journeyMode || "ASSISTED",
           rmCode: app.rmCode ?? "", assistedNotes: app.assistedNotes ?? "",
