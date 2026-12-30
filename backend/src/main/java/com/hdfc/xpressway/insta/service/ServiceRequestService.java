@@ -6,6 +6,7 @@ import com.hdfc.xpressway.insta.model.ServiceRequest;
 import com.hdfc.xpressway.insta.model.ServiceType;
 import com.hdfc.xpressway.insta.repository.ServiceRequestRepository;
 import com.hdfc.xpressway.journey.util.PanEncryptionUtil;
+import com.hdfc.xpressway.journey.util.SensitiveDataUtil;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.Year;
@@ -22,11 +23,14 @@ public class ServiceRequestService {
 
     private final ServiceRequestRepository repository;
     private final PanEncryptionUtil panEncryptionUtil;
+    private final SensitiveDataUtil sensitiveDataUtil;
     private final SecureRandom random = new SecureRandom();
 
-    public ServiceRequestService(ServiceRequestRepository repository, PanEncryptionUtil panEncryptionUtil) {
+    public ServiceRequestService(ServiceRequestRepository repository, PanEncryptionUtil panEncryptionUtil,
+                                 SensitiveDataUtil sensitiveDataUtil) {
         this.repository = repository;
         this.panEncryptionUtil = panEncryptionUtil;
+        this.sensitiveDataUtil = sensitiveDataUtil;
     }
 
     public ServiceRequest submit(ServiceRequestInput input) { return submit(input, null); }
@@ -36,7 +40,7 @@ public class ServiceRequestService {
         request.setReferenceNumber(generateReferenceNumber());
         request.setServiceType(input.serviceType());
         request.setCustomerName(input.customerName().trim());
-        request.setMobile(input.mobile().trim());
+        request.setMobile(sensitiveDataUtil.maskMobile(input.mobile().trim()));
         request.setCustomerId(input.customerId().trim());
         request.setCustomerEmail(normalizeCustomerEmail(customerEmail));
         request.setPayloadJson(sanitizePayload(input.payloadJson()));
@@ -86,7 +90,7 @@ public class ServiceRequestService {
                 String raw = String.valueOf(pan);
                 map.put("panMasked", panEncryptionUtil.maskPan(raw));
             }
-            return mapper.writeValueAsString(map);
+            return mapper.writeValueAsString(sensitiveDataUtil.sanitize(map));
         } catch (Exception e) { return payloadJson.trim(); }
     }
 

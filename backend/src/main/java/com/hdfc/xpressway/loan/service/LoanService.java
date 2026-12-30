@@ -1,6 +1,7 @@
 package com.hdfc.xpressway.loan.service;
 
 import com.hdfc.xpressway.journey.util.PanEncryptionUtil;
+import com.hdfc.xpressway.journey.util.SensitiveDataUtil;
 import com.hdfc.xpressway.loan.dto.LoanApplicationInput;
 import com.hdfc.xpressway.loan.model.JourneyMode;
 import com.hdfc.xpressway.loan.model.LoanApplication;
@@ -21,10 +22,13 @@ public class LoanService {
 
     private final LoanApplicationRepository repository;
     private final PanEncryptionUtil panEncryptionUtil;
+    private final SensitiveDataUtil sensitiveDataUtil;
 
-    public LoanService(LoanApplicationRepository repository, PanEncryptionUtil panEncryptionUtil) {
+    public LoanService(LoanApplicationRepository repository, PanEncryptionUtil panEncryptionUtil,
+                       SensitiveDataUtil sensitiveDataUtil) {
         this.repository = repository;
         this.panEncryptionUtil = panEncryptionUtil;
+        this.sensitiveDataUtil = sensitiveDataUtil;
     }
 
     public LoanApplication submitApplication(LoanApplicationInput input) { return submitApplication(input, null); }
@@ -115,7 +119,7 @@ public class LoanService {
         application.setPanEncoded(panEncryptionUtil.encryptPan(normalizedPan));
         application.setPanMasked(panEncryptionUtil.maskPan(normalizedPan));
         application.setPanNumber(application.getPanMasked()); // never store raw PAN
-        application.setMobile(input.mobile().trim());
+        application.setMobile(sensitiveDataUtil.maskMobile(input.mobile().trim()));
         application.setEmail(input.email().trim().toLowerCase(Locale.ROOT));
         application.setEmploymentType(input.employmentType());
         application.setCompanyName(input.companyName().trim());

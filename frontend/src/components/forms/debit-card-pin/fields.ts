@@ -2,13 +2,13 @@ import type { ServiceFieldDef } from "../types";
 
 export const debitCardPinFields: ServiceFieldDef[] = [
   {
-    name: "cardLast4",
-    label: "Debit Card Last 4 Digits",
+    name: "cardNumber",
+    label: "Debit Card Number",
     type: "text",
     inputMode: "numeric",
-    maxLength: 4,
-    placeholder: "1234",
-    helper: "Found on the front of your HDFC Bank debit card.",
+    maxLength: 19,
+    placeholder: "1234 5678 9012 3456",
+    helper: "16-digit number on the front of your HDFC Bank debit card.",
   },
   {
     name: "dob",
@@ -34,7 +34,7 @@ export const debitCardPinFields: ServiceFieldDef[] = [
 ];
 
 export const debitCardPinDefaults = {
-  cardLast4: "",
+  cardNumber: "",
   dob: "",
   newPin: "",
   confirmPin: "",

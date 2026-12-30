@@ -11,6 +11,7 @@ import com.hdfc.xpressway.journey.model.JourneyStatus;
 import com.hdfc.xpressway.journey.model.ServiceJourney;
 import com.hdfc.xpressway.journey.repository.ServiceJourneyRepository;
 import com.hdfc.xpressway.journey.util.PanEncryptionUtil;
+import com.hdfc.xpressway.journey.util.SensitiveDataUtil;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
@@ -33,6 +34,7 @@ public class ServiceJourneyService {
 
     private final ServiceJourneyRepository repository;
     private final PanEncryptionUtil panEncryptionUtil;
+    private final SensitiveDataUtil sensitiveDataUtil;
     private final SecureRandom random = new SecureRandom();
 
     @Value("${app.journey.link-expiry-minutes:5}")
@@ -41,9 +43,11 @@ public class ServiceJourneyService {
     @Value("${app.journey.resume-base-url:http://localhost:3000/resume/}")
     private String resumeBaseUrl;
 
-    public ServiceJourneyService(ServiceJourneyRepository repository, PanEncryptionUtil panEncryptionUtil) {
+    public ServiceJourneyService(ServiceJourneyRepository repository, PanEncryptionUtil panEncryptionUtil,
+                                 SensitiveDataUtil sensitiveDataUtil) {
         this.repository = repository;
         this.panEncryptionUtil = panEncryptionUtil;
+        this.sensitiveDataUtil = sensitiveDataUtil;
     }
 
     public ResumeLinkPayload saveDraftAndGenerateLink(DraftJourneyInput input, String customerEmail) {
@@ -53,7 +57,7 @@ public class ServiceJourneyService {
 
         journey.setServiceType(input.serviceType());
         journey.setUserName(trim(input.userName()));
-        journey.setMobile(trim(input.mobile()));
+        journey.setMobile(sensitiveDataUtil.maskMobile(trim(input.mobile())));
         journey.setCustomerId(trim(input.customerId()));
         if (isBlank(journey.getSrnNumber())) journey.setSrnNumber(generateSrn());
         journey.setCustomerEmail(normalizeEmail(customerEmail != null ? customerEmail : journey.getCustomerEmail()));
@@ -128,7 +132,7 @@ public class ServiceJourneyService {
 
         journey.setServiceType(input.serviceType());
         journey.setUserName(trim(input.userName()));
-        journey.setMobile(trim(input.mobile()));
+        journey.setMobile(sensitiveDataUtil.maskMobile(trim(input.mobile())));
         journey.setCustomerId(trim(input.customerId()));
         journey.setCustomerEmail(normalizeEmail(customerEmail != null ? customerEmail : journey.getCustomerEmail()));
         applyPanAndFormData(journey, input.panNumber(), input.formData());
@@ -176,7 +180,7 @@ public class ServiceJourneyService {
                 sanitized.put(entry.getKey(), entry.getValue());
             }
         }
-        journey.setFormData(sanitized);
+        journey.setFormData(sensitiveDataUtil.sanitize(sanitized));
         if (!isBlank(extractedPan)) {
             journey.setPanEncoded(panEncryptionUtil.encryptPan(extractedPan));
             journey.setPanMasked(panEncryptionUtil.maskPan(extractedPan));

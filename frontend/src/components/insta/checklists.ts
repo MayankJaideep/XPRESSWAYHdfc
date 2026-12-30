@@ -13,7 +13,7 @@ export const CHECKLISTS: Record<string, ChecklistItem[]> = {
     { text: "I am 18 years or older and hold an active HDFC Bank account" },
     { text: "I have my active HDFC Bank Debit Card with me" },
     { text: "My registered mobile number is active to receive OTP" },
-    { text: "I know the last 4 digits of my Debit Card" },
+    { text: "I have my 16-digit Debit Card number handy" },
     { text: "I am not using a blocked, hotlisted or expired card" },
     { text: "I have my Date of Birth or Customer ID handy for identity verification" },
   ],
