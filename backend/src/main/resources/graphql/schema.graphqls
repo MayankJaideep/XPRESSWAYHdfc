@@ -200,6 +200,15 @@ type CustomerAuthPayload {
     expiresInSeconds: Int!
 }
 
+type AiReviewSuggestion {
+    summary: String!
+    riskLevel: String!
+    flags: [String!]!
+    suggestedDecision: String!
+    suggestedRemarks: String!
+    source: String!
+}
+
 type Query {
     getApplication(id: ID!): LoanApplication
     allApplications: [LoanApplication!]!
@@ -209,6 +218,10 @@ type Query {
     myServiceRequests: [ServiceRequest!]!
     verifyAdminSession: Boolean!
     currentCustomer: Customer
+
+    # AI admin suggestions
+    generateLoanReviewSuggestion(id: ID!): AiReviewSuggestion!
+    generateServiceRequestSuggestion(id: ID!): AiReviewSuggestion!
 
     # Journey / resume
     accessResumeLink(token: String!): ResumeJourneyPayload!

@@ -1,13 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "@apollo/client";
+import { useLazyQuery, useMutation, useQuery } from "@apollo/client";
 import {
   CheckCircle2, Clock, Eye, Inbox, Loader2, RefreshCw, Search, X, XCircle,
 } from "lucide-react";
 import {
   ALL_SERVICE_REQUESTS,
+  GENERATE_SERVICE_REQUEST_REVIEW_SUGGESTION,
   UPDATE_SERVICE_REQUEST_STATUS,
+  type AiReviewSuggestion,
   type RequestStatus,
   type ServiceRequestRecord,
   type ServiceType,
@@ -33,6 +35,8 @@ export function SubmittedServiceRequestsPanel() {
   const [selected, setSelected] = useState<ServiceRequestRecord | null>(null);
   const [remarks, setRemarks] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [aiSuggestion, setAiSuggestion] = useState<AiReviewSuggestion | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const { data, loading, error, refetch } = useQuery<{
     allServiceRequests: ServiceRequestRecord[];
@@ -43,6 +47,11 @@ export function SubmittedServiceRequestsPanel() {
   }, { id: string; status: "APPROVED" | "REJECTED"; remarks?: string | null }>(
     UPDATE_SERVICE_REQUEST_STATUS
   );
+
+  const [generateAiSuggestion, { loading: aiLoading }] = useLazyQuery<
+    { generateServiceRequestSuggestion: AiReviewSuggestion },
+    { id: string }
+  >(GENERATE_SERVICE_REQUEST_REVIEW_SUGGESTION, { fetchPolicy: "no-cache" });
 
   const requests = useMemo(
     () => data?.allServiceRequests ?? [],
@@ -94,9 +103,25 @@ export function SubmittedServiceRequestsPanel() {
       const updated = result.data?.updateServiceRequestStatus;
       if (updated) setSelected(updated);
       setRemarks("");
+      setAiSuggestion(null);
+      setAiError(null);
       await refetch();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Unable to update service request");
+    }
+  }
+
+  async function onGenerateAi() {
+    if (!selected) return;
+    setAiError(null);
+    try {
+      const res = await generateAiSuggestion({ variables: { id: selected.id } });
+      const suggestion = res.data?.generateServiceRequestSuggestion ?? (res as unknown as { data?: Record<string, unknown> })?.data?.generateServiceRequestSuggestion as AiReviewSuggestion | undefined;
+      if (!suggestion?.summary) throw new Error((res as unknown as { error?: { message?: string } })?.error?.message || "No AI suggestion returned.");
+      setAiSuggestion(suggestion);
+      if (!remarks.trim() && suggestion.suggestedRemarks) setRemarks(suggestion.suggestedRemarks);
+    } catch (e) {
+      setAiError(e instanceof Error ? e.message : "Unable to generate AI suggestion.");
     }
   }
 
@@ -280,6 +305,31 @@ export function SubmittedServiceRequestsPanel() {
 
               {selected.status === "SUBMITTED" ? (
                 <div className="rounded-xl border border-slate-200 p-4">
+                  <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-wider text-slate-600">AI review assist</p>
+                        <p className="text-[11px] text-slate-500">Uses redacted fields only. Final decision stays with admin.</p>
+                      </div>
+                      <button type="button" onClick={onGenerateAi} disabled={aiLoading || updating} className="inline-flex items-center gap-1.5 rounded-lg border border-[#004C8F] bg-white px-3 py-1.5 text-xs font-semibold text-[#004C8F] hover:bg-blue-50 disabled:opacity-60">
+                        {aiLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Eye className="h-3.5 w-3.5" />}
+                        {aiLoading ? "Generating..." : "Generate AI summary"}
+                      </button>
+                    </div>
+                    {aiError ? <p className="mt-2 text-xs font-medium text-red-600">{aiError}</p> : null}
+                    {aiSuggestion ? (
+                      <div className="mt-3 space-y-2 text-xs text-slate-700">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`rounded-full px-2 py-0.5 font-semibold ${aiSuggestion.riskLevel === "HIGH" ? "bg-red-100 text-red-700" : aiSuggestion.riskLevel === "MEDIUM" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700"}`}>Risk: {aiSuggestion.riskLevel}</span>
+                          <span className="rounded-full bg-slate-200 px-2 py-0.5 font-semibold text-slate-700">Suggest: {aiSuggestion.suggestedDecision}</span>
+                          <span className="text-[10px] text-slate-400">{aiSuggestion.source}</span>
+                        </div>
+                        <p>{aiSuggestion.summary}</p>
+                        {aiSuggestion.flags?.length ? <ul className="list-disc space-y-0.5 pl-4 text-slate-600">{aiSuggestion.flags.map((f,i)=><li key={i}>{f}</li>)}</ul> : null}
+                        <button type="button" onClick={() => setRemarks(aiSuggestion.suggestedRemarks || "")} className="font-semibold text-[#004C8F] underline underline-offset-2">Use suggested remarks</button>
+                      </div>
+                    ) : null}
+                  </div>
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-600">Admin Review</p>
                   <textarea
                     value={remarks}

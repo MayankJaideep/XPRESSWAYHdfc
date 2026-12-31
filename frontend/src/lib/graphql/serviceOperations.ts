@@ -24,6 +24,15 @@ export interface ServiceRequestRecord {
   createdAt: string;
 }
 
+export interface AiReviewSuggestion {
+  summary: string;
+  riskLevel: "LOW" | "MEDIUM" | "HIGH" | string;
+  flags: string[];
+  suggestedDecision: "APPROVE" | "REJECT" | "MANUAL_REVIEW" | string;
+  suggestedRemarks: string;
+  source: string;
+}
+
 export interface AdminAuthPayload {
   token: string;
   username: string;
@@ -88,5 +97,18 @@ export const ADMIN_LOGIN = gql`
 export const VERIFY_ADMIN_SESSION = gql`
   query VerifyAdminSession {
     verifyAdminSession
+  }
+`;
+
+export const GENERATE_SERVICE_REQUEST_REVIEW_SUGGESTION = gql`
+  query GenerateServiceRequestReviewSuggestion($id: ID!) {
+    generateServiceRequestSuggestion(id: $id) {
+      summary
+      riskLevel
+      flags
+      suggestedDecision
+      suggestedRemarks
+      source
+    }
   }
 `;

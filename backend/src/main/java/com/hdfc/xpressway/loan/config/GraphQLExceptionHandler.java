@@ -46,6 +46,12 @@ public class GraphQLExceptionHandler extends DataFetcherExceptionResolverAdapter
                     .message(ex.getMessage())
                     .build();
         }
+        if (ex instanceof IllegalStateException) {
+            return GraphqlErrorBuilder.newError(env)
+                    .errorType(ErrorType.BAD_REQUEST)
+                    .message(ex.getMessage())
+                    .build();
+        }
         return null;
     }
 }
