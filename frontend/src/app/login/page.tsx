@@ -69,7 +69,7 @@ export default function LoginPage() {
       <section className="flex flex-col bg-white px-4 py-8 sm:px-8 lg:px-12 xl:px-20">
         <div className="flex items-center justify-between lg:justify-end">
           <Link href="/" className="inline-flex items-center gap-1.5 rounded-md bg-white/10 p-1.5 lg:hidden">
-            <HdfcBankLogo size="sm" href="/" />
+            <HdfcBankLogo size="sm" href={null} />
           </Link>
           <Link
             href="/"

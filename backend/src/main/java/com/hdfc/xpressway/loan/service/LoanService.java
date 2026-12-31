@@ -51,13 +51,16 @@ public class LoanService {
     public LoanApplication updateLoanStatus(String id, LoanStatus status, String remarks) {
         if (id == null || id.isBlank()) throw new IllegalArgumentException("Application id is required");
         if (status == null) throw new IllegalArgumentException("Status is required");
-        if (status != LoanStatus.APPROVED && status != LoanStatus.REJECTED) {
-            throw new IllegalArgumentException("Admin can only approve or reject loan applications");
+        if (status != LoanStatus.APPROVED && status != LoanStatus.REJECTED && status != LoanStatus.UNDER_REVIEW) {
+            throw new IllegalArgumentException("Admin can only approve, reject, or keep loan applications under review");
         }
         LoanApplication application = repository.findById(id.trim())
                 .orElseThrow(() -> new IllegalArgumentException("Loan application not found: " + id));
         if (application.getStatus() == LoanStatus.DRAFT_ASSISTED) {
             throw new IllegalArgumentException("Draft applications cannot be reviewed until submitted");
+        }
+        if (status == LoanStatus.REJECTED && (remarks == null || remarks.trim().isEmpty())) {
+            throw new IllegalArgumentException("Remarks are required when rejecting a loan application");
         }
         application.setStatus(status);
         application.setAdminRemarks(normalizeNotes(remarks));

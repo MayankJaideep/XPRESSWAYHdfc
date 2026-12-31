@@ -31,6 +31,15 @@ export interface LoanApplicationRecord {
   createdAt: string;
 }
 
+export interface AiReviewSuggestion {
+  summary: string;
+  riskLevel: "LOW" | "MEDIUM" | "HIGH" | string;
+  flags: string[];
+  suggestedDecision: "APPROVE" | "REJECT" | "MANUAL_REVIEW" | string;
+  suggestedRemarks: string;
+  source: string;
+}
+
 const APP_FIELDS = `
   id
   fullName
@@ -94,6 +103,19 @@ export const GET_APPLICATION = gql`
   query GetApplication($id: ID!) {
     getApplication(id: $id) {
       ${APP_FIELDS}
+    }
+  }
+`;
+
+export const GENERATE_LOAN_REVIEW_SUGGESTION = gql`
+  query GenerateLoanReviewSuggestion($id: ID!) {
+    generateLoanReviewSuggestion(id: $id) {
+      summary
+      riskLevel
+      flags
+      suggestedDecision
+      suggestedRemarks
+      source
     }
   }
 `;
