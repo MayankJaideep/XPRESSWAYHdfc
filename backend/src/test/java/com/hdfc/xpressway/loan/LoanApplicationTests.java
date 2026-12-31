@@ -2,6 +2,10 @@ package com.hdfc.xpressway.loan;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hdfc.xpressway.customer.config.CustomerGraphQlHeaderInterceptor;
+import com.hdfc.xpressway.customer.dto.CustomerRegistrationInput;
+import com.hdfc.xpressway.customer.service.CustomerAuthService;
 import com.hdfc.xpressway.loan.model.EmploymentType;
 import com.hdfc.xpressway.loan.model.JourneyMode;
 import com.hdfc.xpressway.loan.model.LoanApplication;
@@ -12,7 +16,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.graphql.tester.AutoConfigureGraphQlTester;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.graphql.ExecutionGraphQlService;
+import org.springframework.graphql.test.tester.ExecutionGraphQlServiceTester;
 import org.springframework.graphql.test.tester.GraphQlTester;
+import org.springframework.http.MediaType;
+import org.springframework.http.codec.json.Jackson2JsonDecoder;
+import org.springframework.http.codec.json.Jackson2JsonEncoder;
 
 @SpringBootTest
 @AutoConfigureGraphQlTester
@@ -24,6 +33,37 @@ class LoanApplicationTests {
     @Autowired
     private GraphQlTester graphQlTester;
 
+    @Autowired
+    private CustomerAuthService customerAuthService;
+
+    @Autowired
+    private ExecutionGraphQlService executionGraphQlService;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    private GraphQlTester customerGraphQlTester(String email) {
+        String password = "Password@123";
+        String token;
+        try {
+            token = customerAuthService.register(new CustomerRegistrationInput(
+                    "Test Customer", email, "9876543210", password)).token();
+        } catch (IllegalArgumentException ex) {
+            token = customerAuthService.login(email, password).token();
+        }
+        String customerToken = token;
+        return ExecutionGraphQlServiceTester.builder(executionGraphQlService)
+                .encoder(new Jackson2JsonEncoder(objectMapper,
+                        MediaType.APPLICATION_GRAPHQL_RESPONSE,
+                        MediaType.APPLICATION_JSON,
+                        MediaType.APPLICATION_GRAPHQL))
+                .decoder(new Jackson2JsonDecoder(objectMapper, MediaType.APPLICATION_JSON))
+                .configureExecutionInput((input, builder) ->
+                        builder.graphQLContext(context ->
+                                context.put(CustomerGraphQlHeaderInterceptor.CUSTOMER_TOKEN_CONTEXT_KEY, customerToken)).build())
+                .build();
+    }
+
     @Test
     void calculatesStandardReducingBalanceEmiAt10Point5Percent() {
         double emi = loanService.calculateMonthlyEmi(500000.0, 36);
@@ -32,6 +72,8 @@ class LoanApplicationTests {
 
     @Test
     void submitsQueriesAndNormalizesPanViaGraphQl() {
+        GraphQlTester authenticatedTester = customerGraphQlTester("aarav@example.com");
+
         String submitMutation = """
                 mutation Submit($input: LoanApplicationInput!) {
                   submitLoanApplication(input: $input) {
@@ -62,7 +104,7 @@ class LoanApplicationTests {
                 Map.entry("callbackRequested", false)
         );
 
-        LoanApplication saved = graphQlTester.document(submitMutation)
+        LoanApplication saved = authenticatedTester.document(submitMutation)
                 .variable("input", input)
                 .execute()
                 .path("submitLoanApplication")
@@ -70,7 +112,7 @@ class LoanApplicationTests {
                 .get();
 
         assertThat(saved.getId()).isNotBlank();
-        assertThat(saved.getPanNumber()).isEqualTo("ABCDE1234F");
+        assertThat(saved.getPanNumber()).isEqualTo("ABCDE****F");
         assertThat(saved.getStatus()).isEqualTo(LoanStatus.UNDER_REVIEW);
         assertThat(saved.getJourneyMode()).isEqualTo(JourneyMode.UNASSISTED);
         assertThat(saved.getEmi()).isEqualTo(16251.22);
@@ -88,11 +130,13 @@ class LoanApplicationTests {
                 .execute()
                 .path("getApplication.panNumber")
                 .entity(String.class)
-                .isEqualTo("ABCDE1234F");
+                .isEqualTo("ABCDE****F");
     }
 
     @Test
     void assistedDraftAndCallbackFlowWorks() {
+        GraphQlTester authenticatedTester = customerGraphQlTester("riya@example.com");
+
         String draftMutation = """
                 mutation SaveDraft($input: LoanApplicationInput!) {
                   saveAssistedDraft(input: $input) { id status journeyMode rmCode callbackRequested }
@@ -113,7 +157,7 @@ class LoanApplicationTests {
                 Map.entry("assistedNotes", "Prefilled by RM"),
                 Map.entry("callbackRequested", false)
         );
-        LoanApplication draft = graphQlTester.document(draftMutation).variable("input", input).execute()
+        LoanApplication draft = authenticatedTester.document(draftMutation).variable("input", input).execute()
                 .path("saveAssistedDraft").entity(LoanApplication.class).get();
         assertThat(draft.getStatus()).isEqualTo(LoanStatus.DRAFT_ASSISTED);
         assertThat(draft.getRmCode()).isEqualTo("HDFC-RM-1042");
