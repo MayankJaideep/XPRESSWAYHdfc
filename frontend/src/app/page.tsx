@@ -197,8 +197,7 @@ export default function HomePage() {
       ) : null}
 
       {/* DIGITAL SERVICES */}
-      <section id="digital-services" className="relative scroll-mt-28 overflow-hidden bg-gradient-to-br from-[#FFE07A] via-[#F8C946] to-[#F2B92E] py-12">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[url('/imagehdfc2.png')] bg-cover bg-center opacity-[0.10] mix-blend-multiply" />
+      <section id="digital-services" className="relative scroll-mt-28 overflow-hidden bg-gradient-to-br from-[#FFF3B0] via-[#F8D24A] to-[#E9B824] py-12">
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
