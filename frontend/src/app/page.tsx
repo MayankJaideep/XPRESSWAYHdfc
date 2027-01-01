@@ -8,7 +8,6 @@ import {
   Headset, IndianRupee, Lock, MapPin, Percent, Phone, Search,
   ShieldCheck, UserRound, type LucideIcon,
 } from "lucide-react";
-import { HdfcBankLogo } from "@/components/HdfcBankLogo";
 import { usePortal } from "@/components/PortalProvider";
 import { useCustomer } from "@/components/CustomerProvider";
 import { formatINR } from "@/lib/finance";
@@ -97,20 +96,17 @@ export default function HomePage() {
           className="absolute inset-0 bg-[url('/imagehdfc1.png')] bg-cover bg-center"
         />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#002A57]/92 via-[#003B75]/80 to-[#003B75]/35" />
-        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-20">
+        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:py-24">
           <div className="max-w-3xl text-white">
-            <div className="mb-5 inline-flex rounded-md bg-white/10 p-1.5 ring-1 ring-white/20">
-              <HdfcBankLogo size="md" href="/" />
-            </div>
-            <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[3.4rem]">
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[3.4rem]">
               Banking made simple,
               <span className="block text-[#F6C84C]">secure &amp; instant.</span>
             </h1>
-            <p className="mt-4 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">
+            <p className="mt-5 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">
               Manage cards, update KYC, request account services, apply for XpressWay
               Personal Loan and track every request — all in one secure digital portal.
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href={customer ? "/account" : "/login"}
                 className="inline-flex items-center gap-2 rounded-md bg-[#ED232A] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-red-950/25 transition hover:bg-[#C0151B]"
@@ -124,7 +120,7 @@ export default function HomePage() {
                 Apply for Personal Loan <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="mt-8 flex flex-wrap gap-4 text-xs text-blue-100">
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs text-blue-100">
               <span className="inline-flex items-center gap-1.5"><Phone className="h-4 w-4 text-[#F6C84C]" /> 1800 202 6161</span>
               <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4 text-[#F6C84C]" /> Locate Branch / ATM</span>
               <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[#F6C84C]" /> 256-bit secure</span>
